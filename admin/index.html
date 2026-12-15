@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>우예담 관리자</title>
+<meta name="description" content="우예담 홈페이지 관리자: 상품 한눈에 표, 가격·품절, 스마트스토어 링크, 명절 배송 공지, 문구 수정, 문의함, 손님 질문 초안 승인, 변경 기록">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="admin.css">
+</head><body>
+<div id="login" class="login">
+  <form id="loginForm" class="login-box">
+    <h1>우예담 관리자</h1>
+    <label>아이디<input name="id" autocomplete="username" required></label>
+    <label>비밀번호<input name="pw" type="password" autocomplete="current-password" required></label>
+    <p class="err" id="loginErr" hidden>아이디나 비밀번호가 다릅니다.</p>
+    <button type="submit">들어가기</button>
+    <p class="demo">데모 계정 <b>wooyedam</b> / <b>demo1234</b><br><span class="small">데모는 이 브라우저에만 저장됩니다. 운영 로그인은 서버에서 확인합니다.</span></p>
+  </form>
+</div>
+<div id="app" class="app" hidden>
+  <aside class="side">
+    <p class="side-brand">우예담<br><span>관리자 · 데모</span></p>
+    <nav id="menu" aria-label="관리자 메뉴">
+      <a href="#home" data-v="home">지금 하실 일</a>
+      <a href="#products" data-v="products">상품·가격·품절</a>
+      <a href="#notice" data-v="notice">명절 배송 공지</a>
+      <a href="#edit" data-v="edit">문구 수정</a>
+      <a href="#inbox" data-v="inbox">문의함</a>
+      <a href="#drafts" data-v="drafts">손님 질문 초안</a>
+      <a href="#stats" data-v="stats">방문·주문 버튼</a>
+      <a href="#log" data-v="log">변경 기록</a>
+    </nav>
+    <p class="side-foot"><a href="../" target="_blank" rel="noopener">홈페이지 새 창으로 보기</a><br><button type="button" id="logout">나가기</button></p>
+  </aside>
+  <main id="view" class="view"></main>
+</div>
+<div id="dlg" class="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="dlg-act"><button type="button" class="ghost" id="dlgNo">취소</button><button type="button" id="dlgYes">확인</button></div></div></div>
+<script src="data.js"></script>
+<script src="admin.js"></script>
+</body></html>
