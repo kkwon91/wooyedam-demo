@@ -20,7 +20,7 @@ b, strong { font-weight: 700; }
 .small { font-size: 14.5px; color: var(--ink2); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .lead { font-size: 17.5px; }
-.tbd { display: inline-block; font-size: 13px; line-height: 1.5; font-weight: 600; color: var(--jok); border: 1px solid var(--jok); border-radius: 2px; padding: 0 5px; margin: 0 2px; white-space: nowrap; vertical-align: 1px; letter-spacing: 0; }
+.tbd { display: inline-block; font-size: 13px; line-height: 1.5; font-weight: 600; color: #c62828; border: 1px solid #c62828; border-radius: 2px; padding: 0 5px; margin: 0 2px; white-space: nowrap; vertical-align: 1px; letter-spacing: 0; }
 
 /* 띠·머리 */
 .preview-bar { background: var(--bg2); border-bottom: 1px solid var(--line); font-size: 13px; text-align: center; padding: 5px 16px; color: var(--ink2); }
@@ -303,3 +303,12 @@ table { border-collapse: collapse; width: 100%; }
 }
 
 @media (min-width: 720px) { .spec-wide th { width: 12.5em; } }
+/* 홍서진 기준: 스토어 상세 그림의 대표 카피를 제목 바로 아래 한 줄로(그림 속 글자 → 글자) */
+.say { font-size: 17px; font-weight: 600; color: var(--ink2); line-height: 1.5; margin: -2px 0 12px; }
+h2.mt { margin-top: 36px; }
+.points { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); counter-reset: pt; }
+.points li { counter-increment: pt; display: grid; grid-template-columns: 34px 1fr; column-gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.points li::before { content: counter(pt); grid-row: 1 / span 2; font-weight: 800; font-size: 17px; color: var(--jok); }
+.points li > b { font-size: 17px; }
+.points li > span { color: var(--ink2); font-size: 15.5px; margin-top: 2px; }
+.ph-row figcaption > b { display: block; }
