@@ -141,40 +141,42 @@
     });
   }
 
-  // 기업·여러 곳 보내기 문의
+  // 상담·견적 문의(기업·VIP 견적 corpForm + 쪽마다 붙은 상담 양식 .ask-form). 문의 종류(topic)가 함께 들어간다.
   // 미리보기(data-demo): 이 브라우저의 관리자 데모 문의함에만 넣고 '데모 문의함에 넣었습니다'.
   // 공개(data-endpoint): 서버로 보내고, 서버가 저장했다고 답했을 때만 '문의를 받았습니다'(검수 1차 H3).
-  var cf = document.getElementById('corpForm');
-  if (cf) cf.addEventListener('submit', function (e) {
-    e.preventDefault(); var msg = document.getElementById('corpMsg'); var f = cf;
-    var show = function (cls, text) { msg.innerHTML = ''; var d = document.createElement('div'); d.className = cls; d.textContent = text; msg.appendChild(d); };
-    var miss = [];
-    if (!f.company.value.trim()) miss.push('회사·단체 이름'); if (!f.name.value.trim()) miss.push('담당자 이름');
-    if (!/^[0-9\-\s]{9,14}$/.test(f.contact.value.trim())) miss.push('연락처(숫자와 - 만)');
-    if (!/^[0-9]{1,6}$/.test(f.count.value.trim())) miss.push('받는 곳 수(숫자)');
-    if (f.email.value && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value)) miss.push('이메일 형식');
-    if (!f.agree.checked) miss.push('개인정보 동의');
-    if (miss.length) { show('form-err', '다시 확인해 주세요: ' + miss.join(', ')); return; }
-    var now = new Date(); var at = today + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    var item = { at: at, company: f.company.value.trim(), who: f.name.value.trim(), contact: f.contact.value.trim(), email: f.email.value.trim(), count: f.count.value.trim(), date: f.date.value, set: f.set.value, pack: f.pack.value, topper: f.topper.value.trim(), memo: f.memo.value.trim() };
-    var ep = cf.getAttribute('data-endpoint');
-    if (ep) {
-      var btn = cf.querySelector('button[type=submit]'); btn.disabled = true; show('form-msg', '보내는 중입니다…');
-      fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) })
-        .then(function (r) { return r.ok ? r.json().catch(function () { return {}; }) : {}; })
-        .then(function (j) {
-          btn.disabled = false;
-          if (j && j.ok === true) { cf.reset(); show('form-msg', '문의를 받았습니다. 적어 주신 연락처로 우예담이 연락드립니다.'); }
-          else show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.');
-        })
-        .catch(function () { btn.disabled = false; show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.'); });
-      return;
-    }
-    if (cf.getAttribute('data-demo') !== '1') { show('form-err', '지금은 양식으로 보낼 수 없습니다. 네이버 톡톡이나 이메일로 보내 주세요.'); return; }
-    var s = load(); s.inbox = s.inbox || [];
-    item.id = Date.now(); item.status = '새 문의'; item.note = ''; item.demo = true;
-    s.inbox.unshift(item); save(s); cf.reset();
-    show('form-msg', '데모 문의함에 넣었습니다. 우예담에 실제로 보내지지는 않았고, 관리자 데모의 문의함에서 볼 수 있습니다.');
+  var v = function (f, n) { var el = f.elements[n]; return el ? String(el.value || '').trim() : ''; };
+  Array.prototype.forEach.call(document.querySelectorAll('form.ask-form'), function (cf) {
+    cf.addEventListener('submit', function (e) {
+      e.preventDefault(); var msg = cf.querySelector('.form-msg-box'); var f = cf;
+      var show = function (cls, text) { msg.innerHTML = ''; var d = document.createElement('div'); d.className = cls; d.textContent = text; msg.appendChild(d); };
+      var miss = [];
+      Array.prototype.forEach.call(f.querySelectorAll('[required][data-k]'), function (el) { if (!String(el.value || '').trim()) miss.push(el.getAttribute('data-k')); });
+      if (v(f, 'contact') && !/^[0-9\-\s]{9,14}$/.test(v(f, 'contact'))) miss.push('연락처(숫자와 - 만)');
+      if (v(f, 'count') && !/^[0-9]{1,6}$/.test(v(f, 'count'))) miss.push('수량(숫자)');
+      if (v(f, 'email') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v(f, 'email'))) miss.push('이메일 형식');
+      if (!f.agree.checked) miss.push('개인정보 동의');
+      if (miss.length) { show('form-err', '다시 확인해 주세요: ' + miss.join(', ')); return; }
+      var now = new Date(); var at = today + ' ' + String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      var item = { at: at, topic: v(f, 'topic') || cf.getAttribute('data-topic') || '', company: v(f, 'company'), who: v(f, 'name'), contact: v(f, 'contact'), email: v(f, 'email'), count: v(f, 'count'), budget: v(f, 'budget'), date: v(f, 'date'), set: v(f, 'set'), pack: v(f, 'pack'), topper: v(f, 'topper'), memo: v(f, 'memo'), page: location.pathname.slice(ROOT.length) };
+      var ep = cf.getAttribute('data-endpoint');
+      if (ep) {
+        var btn = cf.querySelector('button[type=submit]'); btn.disabled = true; show('form-msg', '보내는 중입니다…');
+        fetch(ep, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(item) })
+          .then(function (r) { return r.ok ? r.json().catch(function () { return {}; }) : {}; })
+          .then(function (j) {
+            btn.disabled = false;
+            if (j && j.ok === true) { cf.reset(); show('form-msg', '문의를 받았습니다. 적어 주신 연락처로 우예담이 연락드립니다.'); }
+            else show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.');
+          })
+          .catch(function () { btn.disabled = false; show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.'); });
+        return;
+      }
+      if (cf.getAttribute('data-demo') !== '1') { show('form-err', '지금은 양식으로 보낼 수 없습니다. 네이버 톡톡이나 이메일로 보내 주세요.'); return; }
+      var s = load(); s.inbox = s.inbox || [];
+      item.id = Date.now(); item.status = '새 문의'; item.note = ''; item.demo = true;
+      s.inbox.unshift(item); save(s); cf.reset();
+      show('form-msg', '데모 문의함에 넣었습니다. 우예담에 실제로 보내지지는 않았고, 관리자 데모의 문의함에서 볼 수 있습니다.');
+    });
   });
 
   // 방문 기록(데모: 쪽별 횟수). 관리자 화면 안·문구 수정 모드는 세지 않는다.

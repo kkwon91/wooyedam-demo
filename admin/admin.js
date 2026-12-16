@@ -39,8 +39,8 @@
   // ---- 지금 하실 일 ----
   function inquiries() {
     var s = load(); if (!s.inbox) { s.inbox = [
-      { id: 1, at: '2026-12-14 10:12', company: '예시 회사 A', who: '김○○', contact: '010-****-1234', email: '', count: '30', date: '2027-02-03', set: '프리미엄', pack: '고급 선물 포장', topper: '한 해 고마웠습니다', memo: '서울 20곳, 경기 10곳', status: '새 문의', note: '', example: true },
-      { id: 2, at: '2026-12-12 16:40', company: '예시 회사 B', who: '이○○', contact: '010-****-5678', email: '', count: '8', date: '', set: '둘 다 보고 상의', pack: '', topper: '', memo: '예산 안에서 추천 부탁', status: '연락함', note: '톡톡으로 중량 안내함', example: true }]; save(s); }
+      { id: 1, at: '2026-12-14 10:12', topic: '기업·VIP 견적', budget: '20만 원 안팎', company: '예시 회사 A', who: '김○○', contact: '010-****-1234', email: '', count: '30', date: '2027-02-03', set: '프리미엄', pack: '고급 선물 포장', topper: '한 해 고마웠습니다', memo: '서울 20곳, 경기 10곳', status: '새 문의', note: '', example: true },
+      { id: 2, at: '2026-12-12 16:40', topic: '기업·VIP 견적', company: '예시 회사 B', who: '이○○', contact: '010-****-5678', email: '', count: '8', date: '', set: '둘 다 보고 상의', pack: '', topper: '', memo: '예산 안에서 추천 부탁', status: '연락함', note: '톡톡으로 중량 안내함', example: true }]; save(s); }
     return load().inbox;
   }
   function home() {
@@ -163,15 +163,15 @@
   // ---- 문의함 ----
   function inbox() {
     var list = inquiries(); var ST = ['새 문의', '연락함', '견적 보냄', '완료', '취소'];
-    V.innerHTML = '<h2>문의함</h2><p class="small">기업·여러 곳 보내기 양식으로 들어온 문의입니다. <span class="chip">예시</span> 표시는 보여 드리려고 넣은 예시입니다. 연락처는 이 화면에서만 봅니다.</p>' +
+    V.innerHTML = '<h2>문의함</h2><p class="small">홈페이지 상담·견적 양식(기업·VIP 견적, 상견례·이바지 맞춤 상담, 답례품 상담, 배송 상담, 협업·납품 문의)으로 들어온 문의입니다. <span class="chip">예시</span> 표시는 보여 드리려고 넣은 예시입니다. 연락처는 이 화면에서만 봅니다.</p>' +
       '<p class="row-act"><button type="button" class="ghost" id="csv">표 파일(CSV)로 받기</button></p>' +
-      list.map(function (q) { return '<div class="inq"><div><b>' + esc(q.company) + '</b> · ' + esc(q.who) + (q.example ? '<span class="chip">예시</span>' : '') + (q.demo ? '<span class="chip">미리보기 양식</span>' : '') + ' · <span class="small">' + esc(q.at) + '</span>' +
-        '<p>받는 곳 ' + esc(q.count) + '곳 · 도착 희망 ' + esc(q.date || '미정') + ' · ' + esc(q.set || '세트 미정') + ' · ' + esc(q.pack || '포장 미정') + '</p>' + (q.topper ? '<p class="small">토퍼: ' + esc(q.topper) + '</p>' : '') + (q.memo ? '<p>' + esc(q.memo) + '</p>' : '') + '<p class="small">연락처 ' + esc(q.contact) + (q.email ? ' · ' + esc(q.email) : '') + '</p></div>' +
+      list.map(function (q) { return '<div class="inq"><div>' + '<span class="chip">' + esc(q.topic || '기업·VIP 견적') + '</span> ' + '<b>' + esc(q.company || q.who) + '</b>' + (q.company ? ' · ' + esc(q.who) : '') + (q.example ? '<span class="chip">예시</span>' : '') + (q.demo ? '<span class="chip">미리보기 양식</span>' : '') + ' · <span class="small">' + esc(q.at) + '</span>' +
+        '<p>' + [q.count ? '수량 ' + esc(q.count) : '', '받을 날 ' + esc(q.date || '미정'), q.budget ? '세트당 예산 ' + esc(q.budget) : '', q.set ? esc(q.set) : '', q.pack ? esc(q.pack) : ''].filter(Boolean).join(' · ') + '</p>' + (q.topper ? '<p class="small">메시지토퍼: ' + esc(q.topper) + '</p>' : '') + (q.memo ? '<p>' + esc(q.memo) + '</p>' : '') + '<p class="small">연락처 ' + esc(q.contact) + (q.email ? ' · ' + esc(q.email) : '') + '</p></div>' +
         '<div><label>상태<select data-id="' + q.id + '">' + ST.map(function (x) { return '<option' + (x === q.status ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label><label style="margin-top:8px">메모<input data-memo="' + q.id + '" value="' + esc(q.note) + '"></label></div></div>'; }).join('');
-    V.querySelectorAll('select[data-id]').forEach(function (sel) { sel.onchange = function () { var s = load(); var q = s.inbox.filter(function (x) { return String(x.id) === sel.getAttribute('data-id'); })[0]; var b = q.status; q.status = sel.value; save(s); log('문의 · ' + q.company + ' 상태', b, q.status); }; });
-    V.querySelectorAll('input[data-memo]').forEach(function (inp) { inp.onchange = function () { var s = load(); var q = s.inbox.filter(function (x) { return String(x.id) === inp.getAttribute('data-memo'); })[0]; var b = q.note; q.note = inp.value; save(s); log('문의 · ' + q.company + ' 메모', b || '없음', q.note); }; });
+    V.querySelectorAll('select[data-id]').forEach(function (sel) { sel.onchange = function () { var s = load(); var q = s.inbox.filter(function (x) { return String(x.id) === sel.getAttribute('data-id'); })[0]; var b = q.status; q.status = sel.value; save(s); log('문의 · ' + (q.company || q.who) + ' 상태', b, q.status); }; });
+    V.querySelectorAll('input[data-memo]').forEach(function (inp) { inp.onchange = function () { var s = load(); var q = s.inbox.filter(function (x) { return String(x.id) === inp.getAttribute('data-memo'); })[0]; var b = q.note; q.note = inp.value; save(s); log('문의 · ' + (q.company || q.who) + ' 메모', b || '없음', q.note); }; });
     document.getElementById('csv').onclick = function () {
-      var rows = [['받은 때', '회사', '담당자', '연락처', '이메일', '받는 곳 수', '도착 희망일', '세트', '포장', '토퍼', '더 적을 것', '상태', '메모']].concat(inquiries().map(function (q) { return [q.at, q.company, q.who, q.contact, q.email, q.count, q.date, q.set, q.pack, q.topper, q.memo, q.status, q.note]; }));
+      var rows = [['받은 때', '문의 종류', '회사·가게', '이름', '연락처', '이메일', '수량', '세트당 예산', '받을 날', '세트', '포장', '메시지토퍼', '문의 내용', '들어온 쪽', '상태', '메모']].concat(inquiries().map(function (q) { return [q.at, q.topic || '기업·VIP 견적', q.company, q.who, q.contact, q.email, q.count, q.budget, q.date, q.set, q.pack, q.topper, q.memo, q.page, q.status, q.note]; }));
       var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '우예담_문의_' + today() + '.csv'; a.click();
     };
