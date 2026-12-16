@@ -65,3 +65,14 @@ legend { font-weight:700; padding:0 6px; }
 a { color: var(--jok); text-underline-offset: 3px; }
 .opts td input:not([type=checkbox]) { min-width: 0; }
 .nowrap { white-space: nowrap; }
+/* 주문·회원(2·3단계 미리보기) */
+.kpis { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); border-top:2px solid var(--ink); border-bottom:1px solid var(--line); margin:14px 0 16px; }
+.kpis > div { padding:12px 14px 12px 0; font-size:14px; color:var(--ink2); }
+.kpis b { display:block; font-size:26px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.print-tbl td { vertical-align:top; }
+@media print {
+  .side, .noprint { display:none !important; }
+  .app { display:block; }
+  .view { padding:0; }
+}
+td.nowrap { width:1%; white-space:nowrap; padding-right:18px; }

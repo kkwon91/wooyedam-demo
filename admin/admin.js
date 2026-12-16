@@ -29,7 +29,7 @@
   window.addEventListener('hashchange', function () { if (!app.hidden) route(); });
 
   var V = document.getElementById('view');
-  var VIEWS = { home: home, products: products, notice: notice, edit: editMode, inbox: inbox, drafts: drafts, stats: stats, log: logView };
+  var VIEWS = { home: home, products: products, notice: notice, edit: editMode, inbox: inbox, orders: orders, members: members, ready: ready, drafts: drafts, stats: stats, log: logView };
   function route() {
     var h = (location.hash || '#home').slice(1).split('/');
     document.querySelectorAll('#menu a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === h[0]); });
@@ -175,6 +175,94 @@
       var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
       var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '우예담_문의_' + today() + '.csv'; a.click();
     };
+  }
+
+  // ---- 주문(2단계 미리보기) — 홈페이지 shop/ 주문서·네이버페이 버튼으로 만든 주문이 같은 저장소로 들어온다 ----
+  var OST = ['결제 완료', '발주 확인', '발송', '배송 완료'];
+  function orderList() {
+    var s = load(); if (s.orderSeed !== 2) { s.orderSeed = 2; s.orders = (s.orders || []).filter(function (o) { return !o.example; }); s.orders = (s.orders || []).concat([
+      { no: 'WYD20270203-001', at: '2027-02-03 09:12', channel: 'card', member: null, buyer: { name: '박○○', phone: '010-****-2201', email: '' }, ships: [{ name: '박○○ 어머님', phone: '010-****-7710', zip: '*****', addr: '대전 ○○구', addr2: '', date: '2027-02-05', memo: '', card: '어머님 설 잘 보내세요', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }, { name: '박○○ 장인어른', phone: '010-****-3302', zip: '*****', addr: '경기 ○○시', addr2: '', date: '2027-02-05', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'basic', qty: 2, name: '프리미엄 1,600g 모듬', price: 459000 }], amount: 918000, packOpen: false, status: '결제 완료', hist: [{ t: '2027-02-03 09:12', what: '카드 결제 완료' }], example: true },
+      { no: 'WYD20270202-004', at: '2027-02-02 21:40', channel: 'naverpay', member: null, buyer: { name: '최○○(네이버페이)', phone: '', email: '' }, ships: [{ name: '최○○', phone: '010-****-9014', zip: '*****', addr: '서울 ○○구', addr2: '', date: '2027-02-04', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], amount: 459000, packOpen: false, status: '발주 확인', hist: [{ t: '2027-02-02 21:40', what: '네이버페이 결제 완료' }, { t: '2027-02-03 08:30', what: '발주 확인' }], example: true }]); save(s); }
+    return load().orders;
+  }
+  var PACKN = { basic: '기본 선물 포장', premium: '고급 선물 포장', bojagi: '고급 예단 보자기 선물 포장' };
+  function orders(no) {
+    var list = orderList();
+    if (no) return orderOne(no);
+    var c = function (st) { return list.filter(function (o) { return o.status === st; }).length; };
+    V.innerHTML = '<h2>주문 <span class="small">2단계 미리보기</span></h2><p class="small">홈페이지 주문서(카드·간편결제)와 네이버페이 버튼으로 들어온 주문입니다. 운영판에서는 토스페이먼츠 결제 승인과 네이버페이 주문 관리 API 로 들어오고, 발주 확인·발송 처리를 네이버페이에도 함께 보냅니다. <span class="chip">예시</span> 표시는 보여 드리려고 넣은 주문입니다.</p>' +
+      '<div class="kpis"><div><b>' + c('결제 완료') + '</b>새 주문(발주 확인 전)</div><div><b>' + c('발주 확인') + '</b>송장 넣을 주문</div><div><b>' + c('발송') + '</b>배송 중</div></div>' +
+      '<p class="row-act"><a href="#orders/print">발주 확인한 주문 출고 목록(인쇄)</a><button type="button" class="ghost" id="ocsv">표 파일(CSV)로 받기</button></p>' +
+      '<table><thead><tr><th>주문번호</th><th>언제</th><th>결제</th><th>주문하는 분</th><th>받는 곳</th><th class="num">금액</th><th>상태</th></tr></thead><tbody>' +
+      list.map(function (o) { return '<tr><td><a href="#orders/' + esc(o.no) + '">' + esc(o.no) + '</a>' + (o.example ? ' <span class="chip">예시</span>' : '') + '</td><td class="small">' + esc(o.at) + '</td><td>' + (o.channel === 'naverpay' ? '네이버페이' : '카드·간편결제') + '</td><td>' + esc(o.buyer.name) + (o.member ? ' <span class="small">회원</span>' : o.channel === 'card' ? ' <span class="small">비회원</span>' : '') + '</td><td class="num">' + o.ships.length + '곳</td><td class="num">' + won(o.amount) + (o.packOpen ? '<br><span class="small">+ 포장 추가</span>' : '') + '</td><td><b>' + esc(o.status) + '</b></td></tr>'; }).join('') + '</tbody></table>';
+    document.getElementById('ocsv').onclick = function () {
+      var rows = [['주문번호', '주문 시각', '결제', '주문하는 분', '주문하는 분 휴대폰', '받는 분', '받는 분 휴대폰', '우편번호', '주소', '상세 주소', '도착 희망일', '세트', '메시지카드', '메시지토퍼', '배송 메모', '택배사', '송장', '상태']];
+      orderList().forEach(function (o) { o.ships.forEach(function (sh) { rows.push([o.no + (o.example ? ' (예시)' : ''), o.at, o.channel === 'naverpay' ? '네이버페이' : '카드·간편결제', o.buyer.name, o.buyer.phone, sh.name, sh.phone, sh.zip, sh.addr, sh.addr2, sh.date, sh.items.map(function (i) { return i.name + ' ' + (PACKN[i.pack] || '') + ' x' + i.qty; }).join(' / '), sh.card, sh.topper, sh.memo, sh.courier, sh.invoice, o.status]); }); });
+      var csv = '\ufeff' + rows.map(function (r) { return r.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = '우예담_주문_' + today() + '.csv'; a.click();
+    };
+  }
+  function orderOne(no) {
+    if (no === 'print') return printList();
+    var s = load(); var o = (s.orders || []).filter(function (x) { return x.no === no; })[0];
+    if (!o) { V.innerHTML = '<p>주문을 찾지 못했습니다. <a href="#orders">주문 목록</a></p>'; return; }
+    var at = OST.indexOf(o.status);
+    var act = o.status === '결제 완료' ? '<button type="button" id="oConfirm">발주 확인</button> <button type="button" class="ghost" id="oCancel">주문 취소(결제 취소)</button>' :
+      o.status === '발주 확인' ? '<button type="button" id="oShip">송장 넣고 발송 처리</button> <button type="button" class="ghost" id="oCancel">주문 취소(결제 취소)</button>' :
+      o.status === '발송' ? '<button type="button" id="oDone">배송 완료로</button>' : '';
+    V.innerHTML = '<p class="small"><a href="#orders">주문 목록</a></p><h2>주문 ' + esc(o.no) + (o.example ? ' <span class="chip">예시</span>' : '') + '</h2>' +
+      '<p>' + esc(o.at) + ' · ' + (o.channel === 'naverpay' ? '네이버페이' : '카드·간편결제') + ' · 결제 금액 <b>' + won(o.amount) + '</b>' + (o.packOpen ? ' + 포장 추가 금액(확인 필요)' : '') + ' · 지금 <b>' + esc(o.status) + '</b></p>' +
+      '<p>주문하는 분: ' + esc(o.buyer.name) + ' ' + esc(o.buyer.phone) + (o.buyer.email ? ' · ' + esc(o.buyer.email) : '') + (o.member ? ' <span class="chip">회원</span>' : '') + '</p>' +
+      o.ships.map(function (sh, i) { return '<div class="card"><p class="q">받는 곳 ' + (i + 1) + ' — ' + esc(sh.name) + ' ' + esc(sh.phone) + '</p><p>(' + esc(sh.zip) + ') ' + esc(sh.addr) + ' ' + esc(sh.addr2) + (sh.date ? ' · 도착 희망 <b>' + esc(sh.date) + '</b>' : '') + '</p><p>' + sh.items.map(function (it) { return esc(it.name) + ' · ' + esc(PACKN[it.pack] || '') + ' ×' + it.qty; }).join('<br>') + '</p>' + (sh.card ? '<p class="small">메시지카드: ' + esc(sh.card) + '</p>' : '') + (sh.topper ? '<p class="small">메시지토퍼: ' + esc(sh.topper) + '</p>' : '') + (sh.memo ? '<p class="small">배송 메모: ' + esc(sh.memo) + '</p>' : '') +
+        (o.status === '발주 확인' ? '<div class="form" style="grid-template-columns:1fr 1fr;max-width:520px"><label>택배사<input data-cour="' + i + '" value="' + esc(sh.courier) + '" placeholder="계약한 택배사(확인 필요)"></label><label>송장 번호<input data-inv="' + i + '" value="' + esc(sh.invoice) + '" inputmode="numeric"></label></div>' : sh.invoice ? '<p>송장: ' + esc(sh.courier) + ' ' + esc(sh.invoice) + '</p>' : '') + '</div>'; }).join('') +
+      '<p class="row-act" style="margin-top:14px">' + act + '</p><p class="small" id="oMsg"></p>' +
+      '<h3>지난 일</h3><table><tbody>' + o.hist.map(function (h) { return '<tr><td class="small nowrap">' + esc(h.t) + '</td><td>' + esc(h.what) + '</td></tr>'; }).join('') + '</tbody></table>';
+    var step = function (to, what) { var s = load(); var x = s.orders.filter(function (y) { return y.no === no; })[0]; var b = x.status; x.status = to; x.hist.push({ t: now(), what: what }); save(s); log('주문 ' + no, b, to); orderOne(no); };
+    var b1 = document.getElementById('oConfirm'); if (b1) b1.onclick = function () { step('발주 확인', '발주 확인' + (o.channel === 'naverpay' ? '(네이버페이에도 발주 확인 보냄)' : '')); };
+    var b2 = document.getElementById('oShip'); if (b2) b2.onclick = function () {
+      var s = load(); var x = s.orders.filter(function (y) { return y.no === no; })[0]; var miss = false;
+      x.ships.forEach(function (sh, i) { sh.courier = V.querySelector('[data-cour="' + i + '"]').value.trim(); sh.invoice = V.querySelector('[data-inv="' + i + '"]').value.trim(); if (!sh.courier || !/^\d{9,14}$/.test(sh.invoice)) miss = true; });
+      if (miss) { document.getElementById('oMsg').textContent = '받는 곳마다 택배사와 송장 번호(숫자 9~14자리)를 넣어 주세요.'; return; }
+      save(s); step('발송', '송장 넣고 발송 처리 — 손님에게 발송 알림톡' + (o.channel === 'naverpay' ? ', 네이버페이에 발송 처리' : ''));
+    };
+    var b3 = document.getElementById('oDone'); if (b3) b3.onclick = function () { step('배송 완료', '배송 완료'); };
+    var b4 = document.getElementById('oCancel'); if (b4) b4.onclick = function () { ask('이 주문을 취소하고 결제를 취소할까요?').then(function (y) { if (y) step('취소', '관리자가 주문 취소(결제 취소)'); }); };
+  }
+  function printList() {
+    var list = orderList().filter(function (o) { return o.status === '발주 확인'; });
+    V.innerHTML = '<p class="small noprint"><a href="#orders">주문 목록</a> · <button type="button" id="pr">인쇄</button></p><h2>출고 목록 ' + today() + '</h2><p class="small">발주 확인한 주문의 받는 곳마다 한 줄입니다.</p>' +
+      '<table class="print-tbl"><thead><tr><th>주문번호</th><th>받는 분</th><th>주소</th><th>도착 희망</th><th>세트·포장</th><th>메시지카드·토퍼</th></tr></thead><tbody>' +
+      (list.length ? list.map(function (o) { return o.ships.map(function (sh) { return '<tr><td>' + esc(o.no) + (o.example ? '<br>(예시)' : '') + '</td><td>' + esc(sh.name) + '<br>' + esc(sh.phone) + '</td><td>(' + esc(sh.zip) + ') ' + esc(sh.addr) + ' ' + esc(sh.addr2) + '</td><td>' + esc(sh.date || '—') + '</td><td>' + sh.items.map(function (i) { return esc(i.name) + ' · ' + esc(PACKN[i.pack] || '') + ' ×' + i.qty; }).join('<br>') + '</td><td>' + esc([sh.card, sh.topper].filter(Boolean).join(' / ') || '—') + '</td></tr>'; }).join(''); }).join('') : '<tr><td colspan="6">발주 확인한 주문이 없습니다.</td></tr>') + '</tbody></table>';
+    document.getElementById('pr').onclick = function () { window.print(); };
+  }
+
+  // ---- 회원(3단계 미리보기) ----
+  function members() {
+    var s = load(), ms = s.members || [], os = s.orders || [];
+    V.innerHTML = '<h2>회원 <span class="small">3단계 미리보기</span></h2><p class="small">네이버·카카오 로그인으로 들어온 손님입니다. 탈퇴하면 이 목록에서 빠집니다. 회원가입 쪽은 따로 없고, 처음 로그인할 때 우예담 이용약관·개인정보 수집·만 14세 이상 동의를 받고 가입이 됩니다. 받은 정보는 주문·배송·주문 조회에만 쓰고, 탈퇴하면 회원 정보를 지웁니다(주문 기록 보관 기간은 확인 필요).</p>' +
+      (ms.length ? '<div style="overflow-x:auto"><table style="min-width:680px"><thead><tr><th>로그인</th><th>이름</th><th>휴대폰</th><th>가입·약관 동의</th><th class="num">주문</th><th class="num">배송지</th><th>받은 정보</th></tr></thead><tbody>' + ms.map(function (m) { return '<tr><td>' + esc(m.providerName) + '</td><td>' + esc(m.name) + '</td><td>' + esc(String(m.phone).replace(/(\d{3})-?(\d{3,4})-?(\d{4})/, '$1-****-$3')) + '</td><td class="small">' + esc(m.termsAt || m.joined) + '</td><td class="num">' + os.filter(function (o) { return o.member === m.id; }).length + '</td><td class="num">' + (m.addrs || []).length + '</td><td class="small">' + esc((m.agreed || []).join(', ')) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p>아직 회원이 없습니다. 홈페이지 <a href="../shop/login/" target="_blank" rel="noopener">로그인 미리보기</a>에서 네이버·카카오 버튼을 눌러 시험해 보세요.</p>');
+  }
+
+  // ---- 결제·로그인 준비(사장님 명의로 할 일) ----
+  var READY = [
+    ['판매 명의 하나 정하기', '사장님', '—', '아래 신청이 모두 이 명의로 갑니다(스마트스토어 판매자 정보·라벨·등급판정서 이름이 서로 다름)'],
+    ['통신판매업 신고번호·사업자 정보 7칸', '사장님', '구청·홈택스', '바닥글과 주문서 고지에 들어갑니다'],
+    ['네이버페이 주문형 가맹 신청(독립몰)', '사장님 신청 · 우리 연동', '네이버페이 센터', '가맹 승인 → 샌드박스 개발 → 네이버 검수 → 운영 키'],
+    ['토스페이먼츠 상점 계약', '사장님', '토스페이먼츠', '카드·간편결제. 데이터노우즈 상점은 쓸 수 없습니다'],
+    ['네이버 로그인(먼저): 앱 등록 → 사업자 확인 → 검수 요청', '사장님 아이디 · 우리는 멤버로 설정', '네이버 개발자센터', '휴대폰 번호를 받으려면 사업자 확인. 검수 2~3영업일. 네이버페이 배송지 API 권한도 함께 체크'],
+    ['카카오 로그인: 앱 만들기 → 비즈 앱 전환 → 본인인증·추가 기능 신청 자격 확인 → 비즈니스 정보 심사 → 동의항목 심사', '사장님 카카오계정(앱 주인) · 우리는 에디터', '카카오 디벨로퍼스', '이름·휴대폰 번호·배송지를 받으려면 심사 통과가 필요. 동의항목 심사 3~5영업일. 사업자등록증 사본은 주민번호·개인 주소를 가려서 냄'],
+    ['택배 계약 정보(택배사·계약 코드)', '사장님', '—', '송장 입력·배송 조회'],
+    ['카카오톡 채널 + 알림톡 템플릿 검수', '사장님 채널 · 템플릿은 우리', '카카오 비즈니스', '주문 접수·발송 알림'],
+    ['도메인', '사장님 명의', '—', '결제·로그인 연동 주소'],
+    ['커머스API 내스토어 애플리케이션', '사장님', '네이버 커머스API센터', '스마트스토어와 재고·품절 맞추기'],
+  ];
+  function ready() {
+    var s = load(), st = s.ready || {}, SS = ['안 함', '신청함', '끝'];
+    V.innerHTML = '<h2>결제·로그인 준비</h2><p class="small">2·3단계(주문·결제·로그인)를 열기 전에 우예담 명의로 해야 하는 일입니다. 키 발급·개발자 계정·사업자 심사 신청은 사장님 명의로 하고, 받은 키는 우리 서버의 비밀값으로만 둡니다(이 화면에 적지 않음).</p>' +
+      '<table><thead><tr><th>할 일</th><th>누가</th><th>어디서</th><th>왜·막히면</th><th>상태</th></tr></thead><tbody>' +
+      READY.map(function (r, i) { return '<tr><td><b>' + esc(r[0]) + '</b></td><td class="small">' + esc(r[1]) + '</td><td class="small">' + esc(r[2]) + '</td><td class="small">' + esc(r[3]) + '</td><td class="nowrap"><select data-r="' + i + '" style="min-width:6.5em;width:auto">' + SS.map(function (x) { return '<option' + ((st[i] || '안 함') === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></td></tr>'; }).join('') + '</tbody></table>' +
+      '<p class="small" style="margin-top:14px">자세한 근거: 결제·배송 몰 팀 논의 문서, 간편 로그인 공식 확인 문서(우예담 자사몰_기획 폴더).</p>';
+    V.querySelectorAll('select[data-r]').forEach(function (sel) { sel.onchange = function () { var s = load(); s.ready = s.ready || {}; var i = sel.getAttribute('data-r'); var b = s.ready[i] || '안 함'; s.ready[i] = sel.value; save(s); log('준비 · ' + READY[i][0], b, sel.value); }; });
   }
 
   // ---- 손님 질문 초안(AI 초안 → 사람 승인) ----
