@@ -127,7 +127,7 @@
     });
   });
 
-  // 승인한 손님 질문(관리자 'AI 초안 → 승인')을 손님 질문 쪽과 FAQPage 에 함께
+  // 승인한 질문(관리자 'AI 초안 → 승인')을 자주 묻는 질문 쪽과 FAQPage 에 함께
   var added = st.faqAdded || [];
   var fl = document.getElementById('faqList');
   if (fl && added.length) {
@@ -165,7 +165,7 @@
           .then(function (r) { return r.ok ? r.json().catch(function () { return {}; }) : {}; })
           .then(function (j) {
             btn.disabled = false;
-            if (j && j.ok === true) { cf.reset(); show('form-msg', '문의를 받았습니다. 적어 주신 연락처로 우예담이 연락드립니다.'); }
+            if (j && j.ok === true) { cf.reset(); show('form-msg', '문의를 받았습니다. 남겨 주신 연락처로 우예담이 연락드립니다.'); }
             else show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.');
           })
           .catch(function () { btn.disabled = false; show('form-err', '보내지 못했습니다. 네이버 톡톡이나 이메일로 보내 주세요.'); });

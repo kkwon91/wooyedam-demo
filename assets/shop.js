@@ -165,7 +165,7 @@
   var minDate = function () { var d = new Date(); d.setDate(d.getDate() + 2); return ymd(d); };
   function dateProblem(v) {
     if (!v) return '';
-    if (v < minDate()) return '도착 희망일은 ' + minDate() + '부터 고르실 수 있습니다';
+    if (v < minDate()) return '희망 배송일은 ' + minDate() + '부터 고르실 수 있습니다';
     var d = new Date(v + 'T00:00:00');
     if (d.getDay() === 0) return v + '은 일요일이라 도착하지 않습니다';
     var after = new Date(D.holiday[1] + 'T00:00:00'); after.setDate(after.getDate() + 1);
@@ -201,7 +201,7 @@
       };
       var shipHtml = function (i, me) {
         var v = ships[i], addrs = me ? me.addrs || [] : [];
-        return '<fieldset class="ship" data-i="' + i + '"><legend>받는 곳 ' + (i + 1) + '</legend><div class="form">' +
+        return '<fieldset class="ship" data-i="' + i + '"><legend>배송지 ' + (i + 1) + '</legend><div class="form">' +
           (addrs.length ? '<label class="full">저장한 배송지<select data-k="book"><option value="">직접 적기</option>' + addrs.map(function (a, j) { return '<option value="' + j + '">' + esc(a.label || a.name) + ' · ' + esc(a.addr) + '</option>'; }).join('') + '</select></label>' : '') +
           (i === 0 ? '<label class="agree full"><input type="checkbox" data-k="same"' + (v.same ? ' checked' : '') + '><span>주문하는 분과 같음</span></label>' : '') +
           fld('name', '받는 분 이름', v, 'maxlength="20"', true) +
@@ -209,13 +209,13 @@
           fld('zip', '우편번호', v, 'maxlength="5" inputmode="numeric" placeholder="숫자 5자리"', true) +
           fld('addr', '주소', v, 'maxlength="80"', true) +
           fld('addr2', '상세 주소', v, 'maxlength="60"', false, true) +
-          '<label><span>도착 희망일</span><input data-k="date" type="date" min="' + minDate() + '" value="' + esc(v.date) + '"></label>' +
+          '<label><span>희망 배송일</span><input data-k="date" type="date" min="' + minDate() + '" value="' + esc(v.date) + '"></label>' +
           fld('memo', '배송 메모', v, 'maxlength="60" placeholder="예: 경비실에 맡겨 주세요"') +
           fld('card', '메시지카드 문구', v, 'maxlength="60" placeholder="예: 늘 고맙습니다"', false, true) +
           fld('topper', '메시지토퍼 문구', v, 'maxlength="40" placeholder="예: 아버님 생신 축하드려요"', false, true) +
-          '<div class="full ship-items"><p class="small" style="margin:0 0 6px">이곳으로 보낼 세트</p>' + cart.map(function (x) { return '<label class="qty-row"><span>' + esc(lineName(x)) + '<br><span class="small">' + esc(PACKN(x.pack)) + '</span></span><input type="number" min="0" max="' + x.qty + '" value="' + (v.lines[x.id] || 0) + '" data-line="' + x.id + '" aria-label="받는 곳 ' + (i + 1) + '로 보낼 ' + esc(lineFull(x)) + ' 수량"></label>'; }).join('') + '</div>' +
+          '<div class="full ship-items"><p class="small" style="margin:0 0 6px">이곳으로 보낼 세트</p>' + cart.map(function (x) { return '<label class="qty-row"><span>' + esc(lineName(x)) + '<br><span class="small">' + esc(PACKN(x.pack)) + '</span></span><input type="number" min="0" max="' + x.qty + '" value="' + (v.lines[x.id] || 0) + '" data-line="' + x.id + '" aria-label="배송지 ' + (i + 1) + '로 보낼 ' + esc(lineFull(x)) + ' 수량"></label>'; }).join('') + '</div>' +
           (me ? '<label class="agree full"><input type="checkbox" data-k="keep"' + (v.keep ? ' checked' : '') + '><span>이 주소를 내 배송지에 저장</span></label>' : '') +
-          (i > 0 ? '<p class="full"><button type="button" class="link-btn" data-rm="' + i + '">받는 곳 ' + (i + 1) + ' 빼기</button></p>' : '') +
+          (i > 0 ? '<p class="full"><button type="button" class="link-btn" data-rm="' + i + '">배송지 ' + (i + 1) + ' 빼기</button></p>' : '') +
           '</div></fieldset>';
       };
       var paintShips = function (focusEl) {
@@ -251,7 +251,7 @@
         var counted = {}, out = [];
         var fss = shipBox.querySelectorAll('fieldset.ship');
         ships.forEach(function (v, i) {
-          var fs = fss[i], el = function (k) { return fs.querySelector('[data-k="' + k + '"]'); }, tag = '받는 곳 ' + (i + 1) + ' ';
+          var fs = fss[i], el = function (k) { return fs.querySelector('[data-k="' + k + '"]'); }, tag = '배송지 ' + (i + 1) + ' ';
           var items = [];
           cart.forEach(function (x) { var q = v.lines[x.id] || 0; if (q > 0) { counted[x.id] = (counted[x.id] || 0) + q; var c = cp(x); c.qty = q; items.push(c); } });
           if (!v.name.trim()) bad(el('name'), tag + '이름'); if (!okPhone(v.phone)) bad(el('phone'), tag + '휴대폰 번호');
@@ -260,7 +260,7 @@
           if (!items.length) bad(fs.querySelector('[data-line]'), tag + '보낼 세트');
           out.push({ name: v.name.trim(), phone: fmtPhone(v.phone.trim()), zip: v.zip.trim(), addr: v.addr.trim(), addr2: v.addr2.trim(), date: v.date, memo: v.memo.trim(), card: v.card.trim(), topper: v.topper.trim(), items: items, keep: v.keep, courier: '', invoice: '' });
         });
-        cart.forEach(function (x) { if ((counted[x.id] || 0) !== x.qty) bad(shipBox.querySelector('[data-line="' + x.id + '"]'), lineFull(x) + ' 수량을 받는 곳에 모두 나눠 주세요(' + (counted[x.id] || 0) + '/' + x.qty + ')'); });
+        cart.forEach(function (x) { if ((counted[x.id] || 0) !== x.qty) bad(shipBox.querySelector('[data-line="' + x.id + '"]'), lineFull(x) + ' 수량을 배송지에 모두 나눠 주세요(' + (counted[x.id] || 0) + '/' + x.qty + ')'); });
         [['ag1', '결제 동의'], ['ag2', '개인정보 수집 동의']].forEach(function (a) { var el = document.getElementById(a[0]); if (!el.checked) bad(el, a[1]); });
         if (miss.length) { msg(box, 'form-err', '다시 확인해 주세요: ' + miss.map(esc).join(', ')); if (firstBad) firstBad.focus(); return; }
         if (!confirm('미리보기라 토스페이먼츠 결제창이 열리지 않습니다.\n결제를 마친 것으로 치고 주문을 만들까요?')) return;
@@ -271,7 +271,7 @@
         document.getElementById('coForm').hidden = true;
         var done = document.getElementById('coDone'); done.hidden = false;
         done.innerHTML = '<h2 tabindex="-1" id="doneH">주문을 받았습니다</h2><table class="spec"><tbody><tr><th scope="row">주문번호</th><td><b>' + o.no + '</b></td></tr>' +
-          o.ships.map(function (sh, i) { return '<tr><th scope="row">받는 곳 ' + (i + 1) + '</th><td>' + esc(sh.name) + '<br>' + sh.items.map(itemLine).join('<br>') + '</td></tr>'; }).join('') +
+          o.ships.map(function (sh, i) { return '<tr><th scope="row">배송지 ' + (i + 1) + '</th><td>' + esc(sh.name) + '<br>' + sh.items.map(itemLine).join('<br>') + '</td></tr>'; }).join('') +
           '<tr><th scope="row">결제 금액</th><td>' + won(o.amount) + '</td></tr></tbody></table>' +
           '<p style="margin-top:14px">주문 접수와 발송 소식은 카카오 알림톡으로 알려 드립니다 ' + chip + '.</p>' +
           '<p class="btns"><a class="btn" href="' + R('shop/orders/?no=' + o.no) + '">주문 조회</a></p>' +
@@ -299,7 +299,7 @@
     var at = STEPS.indexOf(stepOf(o.status));
     return '<div class="ord"><h3>주문 ' + esc(o.no) + ' <span class="small">' + esc(o.at) + ' · ' + (o.channel === 'naverpay' ? '네이버페이' : '카드·간편결제') + '</span></h3>' +
       (o.status === '취소' ? '<p class="form-err">취소한 주문입니다.</p>' : '<ol class="ord-steps">' + STEPS.map(function (x, i) { return '<li' + (i <= at ? ' class="on"' : '') + (i === at ? ' aria-current="step"' : '') + '>' + x + '</li>'; }).join('') + '</ol>') +
-      o.ships.map(function (sh, i) { return '<table class="spec"><tbody><tr><th scope="row">받는 곳 ' + (i + 1) + '</th><td>' + esc(sh.name) + (sh.addr ? ' · ' + esc(sh.addr) + ' ' + esc(sh.addr2) : '') + (sh.date ? '<br><span class="small">도착 희망 ' + esc(sh.date) + '</span>' : '') + '</td></tr><tr><th scope="row">세트</th><td>' + sh.items.map(itemLine).join('<br>') + '</td></tr>' + (sh.invoice ? '<tr><th scope="row">송장</th><td>' + esc(sh.courier) + ' ' + esc(sh.invoice) + '</td></tr>' : '') + '</tbody></table>'; }).join('') +
+      o.ships.map(function (sh, i) { return '<table class="spec"><tbody><tr><th scope="row">배송지 ' + (i + 1) + '</th><td>' + esc(sh.name) + (sh.addr ? ' · ' + esc(sh.addr) + ' ' + esc(sh.addr2) : '') + (sh.date ? '<br><span class="small">희망 배송일 ' + esc(sh.date) + '</span>' : '') + '</td></tr><tr><th scope="row">세트</th><td>' + sh.items.map(itemLine).join('<br>') + '</td></tr>' + (sh.invoice ? '<tr><th scope="row">송장</th><td>' + esc(sh.courier) + ' ' + esc(sh.invoice) + '</td></tr>' : '') + '</tbody></table>'; }).join('') +
       '<p>결제 금액 ' + won(o.amount) + '</p><p class="btns" style="margin-top:8px">' +
       (o.status === '결제 완료' && o.channel === 'card' ? '<button type="button" class="btn-line" data-cancel="' + esc(o.no) + '">주문 취소</button>' : '') +
       (mine ? '<button type="button" class="btn-line" data-again="' + esc(o.no) + '">다시 담기</button>' : '') + '</p>' +

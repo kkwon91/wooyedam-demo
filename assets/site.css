@@ -393,3 +393,6 @@ fieldset.ship legend { font-weight: 700; padding: 0 6px; }
 .login-list { display: grid; gap: 22px; }
 .login-list h3 { margin: 0 0 6px; font-size: 18px; }
 @media (min-width: 1024px) { .login-list { grid-template-columns: 1fr 1fr; gap: 32px; } }
+
+/* 넓은 화면에서만 줄을 나누는 자리(문장 중간 쉼표 뒤) */
+@media (max-width: 719px) { br.pc { display: none; } }

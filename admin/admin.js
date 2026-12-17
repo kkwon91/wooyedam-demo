@@ -81,7 +81,7 @@
       '<label class="full">한 줄 소개(세트 카드·검색 설명에 같이 쓰임)<textarea name="line" maxlength="120">' + esc(eff(p.id + '.line', p.line)) + '</textarea></label>' +
       '<label>노출 순서<input name="order" type="number" min="1" max="9" value="' + esc(order[p.id] || p.order) + '"></label>' +
       '<label>스마트스토어 상품 주소<input name="url" type="url" value="' + esc(links[p.id] || p.store_url) + '" placeholder="https://smartstore.naver.com/wooyedamplus/products/..."></label>' +
-      '<p class="small full">‘스마트스토어에서 주문’ 버튼이 이 주소로 갑니다. 우예담푸드 스토어 주소만 받습니다. 상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.</p>' +
+      '<p class="small full">‘스마트스토어에서 구매하기’ 버튼이 이 주소로 갑니다. 우예담푸드 스토어 주소만 받습니다. 상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.</p>' +
       '</div></fieldset>' +
       '<fieldset><legend>중량별 구성·가격·품절</legend><p class="small">판매가는 스마트스토어에 적힌 값과 같게 넣고 확인한 날을 적습니다. 다른 판매처 값은 아래 ‘참고 값’에만 있고 홈페이지에 나가지 않습니다.</p>' +
       '<table class="opts"><thead><tr><th>중량</th><th>구성</th><th class="num">판매가(원)</th><th>품절</th></tr></thead><tbody>' +
@@ -268,7 +268,7 @@
   // ---- 손님 질문 초안(AI 초안 → 사람 승인) ----
   function drafts() {
     var s = load(); var done = s.draftDone || {};
-    V.innerHTML = '<h2>손님 질문 초안</h2><p class="small">손님이 실제로 묻는 질문에 AI 가 우예담 자료 안에서만 답 초안을 만들고, 사장님이 승인하면 ‘손님 질문’ 쪽과 검색엔진이 읽는 문답(FAQ)에 함께 올라갑니다. 효능·최저가처럼 쓰면 안 되는 말이 있으면 게시 버튼이 잠깁니다. 가격·할인은 AI 가 초안을 만들지 않습니다.</p>' +
+    V.innerHTML = '<h2>손님 질문 초안</h2><p class="small">손님이 실제로 묻는 질문에 AI 가 우예담 자료 안에서만 답 초안을 만들고, 사장님이 승인하면 ‘자주 묻는 질문’ 쪽과 검색엔진이 읽는 문답(FAQ)에 함께 올라갑니다. 효능·최저가처럼 쓰면 안 되는 말이 있으면 게시 버튼이 잠깁니다. 가격·할인은 AI 가 초안을 만들지 않습니다.</p>' +
       D.drafts.map(function (d) {
         var a = (s.draftText || {})[d.id] != null ? s.draftText[d.id] : d.a; var hits = a ? lint(a) : [];
         var st = done[d.id];
@@ -283,7 +283,7 @@
     V.querySelectorAll('[data-pub]').forEach(function (b) { b.onclick = function () {
       var id = b.getAttribute('data-pub'); var d = D.drafts.filter(function (x) { return x.id === id; })[0]; var a = V.querySelector('[data-a="' + id + '"]').value.trim();
       if (!a || lint(a).length) { drafts(); return; }
-      ask('‘' + d.q + '’ 문답을 손님 질문 쪽에 올릴까요?').then(function (y) { if (!y) return; var s = load(); s.faqAdded = s.faqAdded || []; s.faqAdded.push({ q: d.q, a: a }); s.draftDone = s.draftDone || {}; s.draftDone[id] = '게시함'; save(s); log('손님 질문 게시', '초안', d.q); drafts(); });
+      ask('‘' + d.q + '’ 문답을 자주 묻는 질문 쪽에 올릴까요?').then(function (y) { if (!y) return; var s = load(); s.faqAdded = s.faqAdded || []; s.faqAdded.push({ q: d.q, a: a }); s.draftDone = s.draftDone || {}; s.draftDone[id] = '게시함'; save(s); log('손님 질문 게시', '초안', d.q); drafts(); });
     }; });
     V.querySelectorAll('[data-hold]').forEach(function (b) { b.onclick = function () { var id = b.getAttribute('data-hold'); var s = load(); s.draftDone = s.draftDone || {}; s.draftDone[id] = '보류'; save(s); log('손님 질문 보류', '초안', D.drafts.filter(function (x) { return x.id === id; })[0].q); drafts(); }; });
   }
@@ -292,9 +292,9 @@
   function stats() {
     var s = load(); var v = s.views || {}, c = s.clicks || {};
     var vmax = Math.max.apply(null, [1].concat(Object.keys(v).map(function (k) { return v[k]; })));
-    var LAB = { 'premium': '프리미엄 세트', 'aged-21': 'AGED 21일 숙성 세트', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', footer: '바닥글', faq: '손님 질문 쪽', wtb: '공식 판매처 쪽' };
+    var LAB = { 'premium': '프리미엄 세트', 'aged-21': 'AGED 21일 숙성 세트', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
     V.innerHTML = '<h2>방문·주문 버튼</h2><p class="small">이 브라우저에서 센 횟수입니다(데모). 운영판은 방문 기록 서버가 세고, 스마트스토어 쪽 통계에서는 링크에 붙인 표시(utm_source=wooyedam-site)로 이 홈페이지에서 넘어간 주문을 따로 볼 수 있습니다.</p>' +
-      '<h3>‘스마트스토어에서 주문’ 누른 횟수</h3><table><thead><tr><th>어디서</th><th class="num">누름</th></tr></thead><tbody>' + Object.keys(LAB).map(function (k) { return '<tr><td>' + LAB[k] + '</td><td class="num">' + (c[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
+      '<h3>‘스마트스토어에서 구매하기’ 누른 횟수</h3><table><thead><tr><th>어디서</th><th class="num">누름</th></tr></thead><tbody>' + Object.keys(LAB).map(function (k) { return '<tr><td>' + LAB[k] + '</td><td class="num">' + (c[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h3>쪽별 방문</h3><table><thead><tr><th>쪽</th><th class="num">방문</th><th style="width:40%"></th></tr></thead><tbody>' +
       D.pages.map(function (x) { var n = v['/' + x.p] || 0; return '<tr><td>' + esc(x.title.split(' | ')[0].split(' — ')[0]) + '</td><td class="num">' + n + '</td><td><div class="bar" style="width:' + Math.round(n / vmax * 100) + '%"></div></td></tr>'; }).join('') + '</tbody></table>';
   }
