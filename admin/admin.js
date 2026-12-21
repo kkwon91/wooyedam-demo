@@ -2,7 +2,11 @@
 // 운영판: 저장 → 서버에 기록 → 홈페이지 다시 빌드(화면·JSON-LD·llms.txt 함께). 금칙어 규칙은 빌드 점검과 같은 파일에서 온다.
 (function () {
   var KEY = 'wyd.admin.v1', D = window.WYD, RULES = D.rules || [];
-  var STORE_RX = /^https:\/\/smartstore\.naver\.com\/wooyedamplus(\/products\/\d+)?\/?$/;
+  // 주문 버튼이 갈 수 있는 곳: 우예담이 운영하는 두 스마트스토어(‘우예담’ wooyedam, ‘우예담푸드’ wooyedamplus)만
+  var STORE_RX = /^https:\/\/smartstore\.naver\.com\/(wooyedam|wooyedamplus)(\/products\/\d+)?\/?$/;
+  // 중량별 값: 관리자가 넣은 판매가가 먼저, 없으면 원장 정상가(고객 수정본 2026-12-22)
+  var allOpts = function () { var r = []; D.products.forEach(function (p) { p.options.forEach(function (o) { r.push(o); }); }); return r; };
+  var effP = function (pr, o) { return pr[o.id] ? Number(pr[o.id]) : o.price; };
   var load = function () { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
   var save = function (s) { localStorage.setItem(KEY, JSON.stringify(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
@@ -47,10 +51,10 @@
     var s = load(); var so = s.soldout || {}; var soN = Object.keys(so).filter(function (k) { return so[k]; }).length;
     var inq = inquiries().filter(function (q) { return q.status === '새 문의'; }).length;
     var n = s.notice; var noticeOn = n && n.text && (!n.to || today() <= n.to);
-    var priced = Object.keys(s.prices || {}).length;
-    var todo = inq ? '새 문의 ' + inq + '건에 연락해 주세요.' : !noticeOn ? '설 연휴 앞 마지막 발송일이 정해지면 명절 배송 공지를 넣어 주세요.' : !priced ? '중량별 스마트스토어 판매가를 넣어 주세요(지금은 홈페이지에 ‘확인 필요’로 보입니다).' : '할 일 없음';
+    var opts = allOpts(); var priced = opts.filter(function (o) { return effP(s.prices || {}, o) != null; }).length;
+    var todo = inq ? '새 문의 ' + inq + '건에 연락해 주세요.' : !noticeOn ? '설 연휴 앞 마지막 발송일이 정해지면 명절 배송 공지를 넣어 주세요.' : priced < opts.length ? '가격이 없는 중량이 있습니다. 상품·가격·품절에서 스마트스토어 판매가를 넣어 주세요.' : '할 일 없음';
     V.innerHTML = '<h2>지금 하실 일</h2><p class="todo">' + esc(todo) + '</p>' +
-      '<div class="nums"><div><b>' + inq + '</b>새 문의</div><div><b>' + priced + '/10</b>가격 넣은 중량</div><div><b>' + soN + '</b>품절 중량</div><div><b>' + (noticeOn ? '켜짐' : '없음') + '</b>명절 배송 공지</div></div>' +
+      '<div class="nums"><div><b>' + inq + '</b>새 문의</div><div><b>' + priced + '/' + opts.length + '</b>가격 있는 중량</div><div><b>' + soN + '</b>품절 중량</div><div><b>' + (noticeOn ? '켜짐' : '없음') + '</b>명절 배송 공지</div></div>' +
       '<h3>사장님께 여쭤 볼 값 ' + D.tbd.length + '가지</h3><p class="small">홈페이지에 ‘확인 필요’로 보이는 칸입니다. 답을 주시면 상품 화면이나 원장에서 바꾸고, 공개 전에는 하나도 남지 않아야 합니다.</p>' +
       '<table><thead><tr><th>무엇</th><th>질문 번호</th><th>지금 받은 값(출처마다)</th></tr></thead><tbody>' +
       D.tbd.map(function (t) { return '<tr><td>' + esc(t.what) + '</td><td class="nowrap">' + esc(t.w || '') + '</td><td class="small">' + esc(t.ref || '—') + '</td></tr>'; }).join('') + '</tbody></table>';
@@ -64,7 +68,7 @@
       D.products.slice().sort(function (a, b) { return (order[a.id] || a.order) - (order[b.id] || b.order); }).map(function (p) {
         return '<div class="card"><p class="q">' + esc(p.name) + ' <span class="chip">노출 순서 ' + (order[p.id] || p.order) + '</span></p>' +
           '<table class="opts"><thead><tr><th>중량</th><th>고기 포장</th><th class="num">판매가</th><th>품절</th></tr></thead><tbody>' +
-          p.options.map(function (o) { return '<tr><td>' + esc(o.weight) + '</td><td>' + esc(o.pack) + '</td><td class="num">' + (pr[o.id] ? won(pr[o.id]) : '<span class="chip">확인 필요</span>') + '</td><td><label style="font-weight:400;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-so="' + o.id + '" data-p="' + p.id + '"' + (so[o.id] ? ' checked' : '') + '>품절</label></td></tr>'; }).join('') +
+          p.options.map(function (o) { return '<tr><td>' + esc(o.pack_only ? o.label : o.weight) + '</td><td>' + esc(o.pack) + '</td><td class="num">' + (effP(pr, o) != null ? won(effP(pr, o)) + (pr[o.id] && Number(pr[o.id]) !== o.price ? ' <span class="chip">바꾼 값</span>' : '') : '<span class="chip">확인 필요</span>') + '</td><td><label style="font-weight:400;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-so="' + o.id + '" data-p="' + p.id + '"' + (so[o.id] ? ' checked' : '') + '>품절</label></td></tr>'; }).join('') +
           '</tbody></table><p class="row-act" style="margin-top:12px"><a href="#products/' + p.id + '">고치기(한눈에 표·가격·링크·사진)</a><a href="../gift-sets/' + p.id + '/" target="_blank" rel="noopener">홈페이지에서 보기</a></p></div>';
       }).join('');
     V.querySelectorAll('input[data-so]').forEach(function (cb) {
@@ -80,15 +84,15 @@
       '<fieldset><legend>기본</legend><div class="form">' +
       '<label class="full">한 줄 소개(세트 카드·검색 설명에 같이 쓰임)<textarea name="line" maxlength="120">' + esc(eff(p.id + '.line', p.line)) + '</textarea></label>' +
       '<label>노출 순서<input name="order" type="number" min="1" max="9" value="' + esc(order[p.id] || p.order) + '"></label>' +
-      '<label>스마트스토어 상품 주소<input name="url" type="url" value="' + esc(links[p.id] || p.store_url) + '" placeholder="https://smartstore.naver.com/wooyedamplus/products/..."></label>' +
-      '<p class="small full">‘스마트스토어에서 구매하기’ 버튼이 이 주소로 갑니다. 우예담푸드 스토어 주소만 받습니다. 상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.</p>' +
+      '<label>스마트스토어 상품 주소<input name="url" type="url" value="' + esc(links[p.id] || p.store_url) + '" placeholder="https://smartstore.naver.com/wooyedam/products/..."></label>' +
+      '<p class="small full">구매 버튼이 이 주소로 갑니다. 스마트스토어 ‘우예담’(wooyedam)과 ‘우예담푸드’(wooyedamplus) 주소만 받습니다. 상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.</p>' +
       '</div></fieldset>' +
-      '<fieldset><legend>중량별 구성·가격·품절</legend><p class="small">판매가는 스마트스토어에 적힌 값과 같게 넣고 확인한 날을 적습니다. 다른 판매처 값은 아래 ‘참고 값’에만 있고 홈페이지에 나가지 않습니다.</p>' +
+      '<fieldset><legend>중량별 구성·가격·품절</legend><p class="small">칸에는 지금 홈페이지에 나가는 값(고객 수정본 2026-12-22 정상가)이 들어 있습니다. 스마트스토어 값이 바뀌면 고치고 확인한 날을 적습니다. 다른 판매처에서 본 값은 지금 값과 같을 때만 아래 ‘참고 값’에 보이고, 홈페이지에는 나가지 않습니다.</p>' +
       '<table class="opts"><thead><tr><th>중량</th><th>구성</th><th class="num">판매가(원)</th><th>품절</th></tr></thead><tbody>' +
-      p.options.map(function (o) { return '<tr><td>' + esc(o.weight) + '<br><span class="small">' + esc(o.pack) + '</span></td><td><input name="parts:' + o.id + '" value="' + esc(eff(p.id + '.opt.' + o.id + '.parts', o.parts)) + '" aria-label="' + esc(o.weight) + ' 구성"></td><td class="num"><input name="price:' + o.id + '" type="number" min="0" step="100" value="' + esc(pr[o.id] || '') + '" aria-label="' + esc(o.weight) + ' 판매가"></td><td><input type="checkbox" name="so:' + o.id + '"' + (so[o.id] ? ' checked' : '') + ' aria-label="' + esc(o.weight) + ' 품절"></td></tr>'; }).join('') +
+      p.options.map(function (o) { return '<tr><td>' + esc(o.weight) + '<br><span class="small">' + esc(o.pack) + '</span></td><td><input name="parts:' + o.id + '" value="' + esc(eff(p.id + '.opt.' + o.id + '.parts', o.parts)) + '" aria-label="' + esc(o.weight) + ' 구성"></td><td class="num"><input name="price:' + o.id + '" type="number" min="0" step="100" value="' + esc(effP(pr, o) != null ? effP(pr, o) : '') + '" aria-label="' + esc(o.weight) + ' 판매가"></td><td><input type="checkbox" name="so:' + o.id + '"' + (so[o.id] ? ' checked' : '') + ' aria-label="' + esc(o.weight) + ' 품절"></td></tr>'; }).join('') +
       '</tbody></table><div class="form"><label>가격 확인한 날<input name="checked" type="date" value="' + esc(chk[p.id] || '') + '"></label></div>' +
-      '<details><summary>참고 값 — 다른 판매처 화면 값</summary><table><thead><tr><th>중량</th><th class="num">값</th><th>어디</th><th>확인일</th></tr></thead><tbody>' +
-      p.ref_prices.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="num">' + won(r.price) + '</td><td class="small">' + esc(r.where) + '</td><td>' + esc(r.checked) + '</td></tr>'; }).join('') + '</tbody></table></details></fieldset>' +
+      (p.ref_prices && p.ref_prices.length ? '<details><summary>참고 값 — 다른 판매처 화면 값</summary><table><thead><tr><th>중량</th><th class="num">값</th><th>어디</th><th>확인일</th></tr></thead><tbody>' +
+      p.ref_prices.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="num">' + won(r.price) + '</td><td class="small">' + esc(r.where) + '</td><td>' + esc(r.checked) + '</td></tr>'; }).join('') + '</tbody></table></details>' : '') + '</fieldset>' +
       '<fieldset><legend>한눈에 표 — 칸마다 따로</legend><p class="small">모르는 칸은 ‘확인 필요’로 두면 홈페이지에도 그대로 보입니다. 지어 쓰지 않습니다.</p><div class="form">' +
       p.spec.map(function (x) { return '<label>' + esc(x.k) + (x.src || x.w ? ' <span class="small src">' + (x.src ? '근거 ' + esc(x.src) : '') + (x.w ? (x.src ? ' · ' : '') + '여쭤 볼 값 ' + esc(x.w) : '') + '</span>' : '') + '<input name="spec:' + esc(x.k) + '" value="' + esc(eff(p.id + '.spec.' + x.k, x.v)) + '"></label>'; }).join('') +
       '</div></fieldset>' +
@@ -102,14 +106,14 @@
       }; im.src = URL.createObjectURL(f);
     };
     document.getElementById('pf').addEventListener('submit', function (e) {
-      e.preventDefault(); var f = e.target; var msg = document.getElementById('msg');
+      e.preventDefault(); var f = e.target; var msg = document.getElementById('msg'); var s0 = load();
       var texts = [f.line.value].concat(p.spec.map(function (x) { return f['spec:' + x.k].value; })).concat(p.options.map(function (o) { return f['parts:' + o.id].value; }));
       var hits = []; texts.forEach(function (t) { hits = hits.concat(lint(t)); });
       var extra = [];
-      var url = f.url.value.trim(); if (!STORE_RX.test(url)) extra.push('스마트스토어 주소가 아닙니다. https://smartstore.naver.com/wooyedamplus 로 시작하는 주소만 받습니다.');
+      var url = f.url.value.trim(); if (!STORE_RX.test(url)) extra.push('스마트스토어 주소가 아닙니다. https://smartstore.naver.com/wooyedam 또는 /wooyedamplus 로 시작하는 주소만 받습니다.');
       p.options.forEach(function (o) { var v = f['price:' + o.id].value; if (v && (!/^\d+$/.test(v) || Number(v) < 1000)) extra.push(o.weight + ' 판매가는 원 단위 숫자로 넣어 주세요.'); });
-      var anyPrice = p.options.some(function (o) { return f['price:' + o.id].value; });
-      if (anyPrice && !f.checked.value) extra.push('가격을 넣었으면 확인한 날도 적어 주세요.');
+      var anyPrice = p.options.some(function (o) { var v = f['price:' + o.id].value; return String(v) !== String(effP(s0.prices || {}, o) == null ? '' : effP(s0.prices || {}, o)); });
+      if (anyPrice && !f.checked.value) extra.push('가격을 바꿨으면 스마트스토어에서 확인한 날도 적어 주세요.');
       if (hits.length || extra.length) { msg.innerHTML = warnHtml(hits, extra); window.scrollTo(0, 0); return; }
       var s = load(); s.edits = s.edits || {}; s.prices = s.prices || {}; s.soldout = s.soldout || {}; s.links = s.links || {}; s.order = s.order || {}; s.priceChecked = s.priceChecked || {};
       var changed = [];
@@ -118,8 +122,8 @@
       p.spec.forEach(function (x) { setE(p.id + '.spec.' + x.k, x.v, f['spec:' + x.k].value.trim() || '확인 필요', '한눈에 표 · ' + x.k); });
       p.options.forEach(function (o) {
         setE(p.id + '.opt.' + o.id + '.parts', o.parts, f['parts:' + o.id].value.trim(), o.weight + ' 구성');
-        var v = f['price:' + o.id].value; var b = s.prices[o.id] || '';
-        if (String(b) !== String(v)) { if (v) s.prices[o.id] = Number(v); else delete s.prices[o.id]; changed.push([o.weight + ' ' + o.pack + ' 판매가', b ? won(b) : '확인 필요', v ? won(v) : '확인 필요']); }
+        var v = f['price:' + o.id].value; var b = effP(s.prices, o);
+        if (String(b == null ? '' : b) !== String(v)) { if (v && Number(v) !== o.price) s.prices[o.id] = Number(v); else delete s.prices[o.id]; changed.push([(o.label || o.weight + ' ' + o.pack) + ' 판매가', b != null ? won(b) : '확인 필요', v ? won(v) : '확인 필요']); }
         var sv = f['so:' + o.id].checked; if (!!s.soldout[o.id] !== sv) { if (sv) s.soldout[o.id] = true; else delete s.soldout[o.id]; changed.push([o.weight + ' ' + o.pack + ' 품절', sv ? '판매 중' : '품절', sv ? '품절' : '판매 중']); }
       });
       if ((s.links[p.id] || p.store_url) !== url) { changed.push(['스마트스토어 주소', s.links[p.id] || p.store_url, url]); s.links[p.id] = url; }
@@ -180,12 +184,12 @@
   // ---- 주문(2단계 미리보기) — 홈페이지 shop/ 주문서·네이버페이 버튼으로 만든 주문이 같은 저장소로 들어온다 ----
   var OST = ['결제 완료', '발주 확인', '발송', '배송 완료'];
   function orderList() {
-    var s = load(); if (s.orderSeed !== 2) { s.orderSeed = 2; s.orders = (s.orders || []).filter(function (o) { return !o.example; }); s.orders = (s.orders || []).concat([
-      { no: 'WYD20270203-001', at: '2027-02-03 09:12', channel: 'card', member: null, buyer: { name: '박○○', phone: '010-****-2201', email: '' }, ships: [{ name: '박○○ 어머님', phone: '010-****-7710', zip: '*****', addr: '대전 ○○구', addr2: '', date: '2027-02-05', memo: '', card: '어머님 설 잘 보내세요', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }, { name: '박○○ 장인어른', phone: '010-****-3302', zip: '*****', addr: '경기 ○○시', addr2: '', date: '2027-02-05', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'basic', qty: 2, name: '프리미엄 1,600g 모듬', price: 459000 }], amount: 918000, packOpen: false, status: '결제 완료', hist: [{ t: '2027-02-03 09:12', what: '카드 결제 완료' }], example: true },
-      { no: 'WYD20270202-004', at: '2027-02-02 21:40', channel: 'naverpay', member: null, buyer: { name: '최○○(네이버페이)', phone: '', email: '' }, ships: [{ name: '최○○', phone: '010-****-9014', zip: '*****', addr: '서울 ○○구', addr2: '', date: '2027-02-04', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'basic', qty: 1, name: '프리미엄 1,600g 모듬', price: 459000 }], amount: 459000, packOpen: false, status: '발주 확인', hist: [{ t: '2027-02-02 21:40', what: '네이버페이 결제 완료' }, { t: '2027-02-03 08:30', what: '발주 확인' }], example: true }]); save(s); }
+    var s = load(); if (s.orderSeed !== 3) { s.orderSeed = 3; s.orders = (s.orders || []).filter(function (o) { return !o.example; }); s.orders = (s.orders || []).concat([
+      { no: 'WYD20270203-001', at: '2027-02-03 09:12', channel: 'card', member: null, buyer: { name: '박○○', phone: '010-****-2201', email: '' }, ships: [{ name: '박○○ 어머님', phone: '010-****-7710', zip: '*****', addr: '대전 ○○구', addr2: '', date: '2027-02-05', memo: '', card: '어머님 설 잘 보내세요', topper: '', items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], courier: '', invoice: '' }, { name: '박○○ 장인어른', phone: '010-****-3302', zip: '*****', addr: '경기 ○○시', addr2: '', date: '2027-02-05', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 2, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], amount: 918000, packOpen: false, status: '결제 완료', hist: [{ t: '2027-02-03 09:12', what: '카드 결제 완료' }], example: true },
+      { no: 'WYD20270202-004', at: '2027-02-02 21:40', channel: 'naverpay', member: null, buyer: { name: '최○○(네이버페이)', phone: '', email: '' }, ships: [{ name: '최○○', phone: '010-****-9014', zip: '*****', addr: '서울 ○○구', addr2: '', date: '2027-02-04', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], amount: 459000, packOpen: false, status: '발주 확인', hist: [{ t: '2027-02-02 21:40', what: '네이버페이 결제 완료' }, { t: '2027-02-03 08:30', what: '발주 확인' }], example: true }]); save(s); }
     return load().orders;
   }
-  var PACKN = { basic: '기본 선물 포장', premium: '고급 선물 포장', bojagi: '고급 예단 보자기 선물 포장' };
+  var PACKN = { basic: (D.packs || {}).basic || '기본 포장', premium: (D.packs || {}).jiham || '고급지함 포장', bojagi: (D.packs || {}).bojagi || '고급 보자기 포장', bojagi_big: ((D.packs || {}).bojagi_big || '보자기 포장·노리개') + '(기본 포함)' };
   function orders(no) {
     var list = orderList();
     if (no) return orderOne(no);
@@ -248,7 +252,7 @@
     ['판매 명의 하나 정하기', '사장님', '—', '아래 신청이 모두 이 명의로 갑니다(스마트스토어 판매자 정보·라벨·등급판정서 이름이 서로 다름)'],
     ['통신판매업 신고번호·사업자 정보 7칸', '사장님', '구청·홈택스', '바닥글과 주문서 고지에 들어갑니다'],
     ['네이버페이 주문형 가맹 신청(독립몰)', '사장님 신청 · 우리 연동', '네이버페이 센터', '가맹 승인 → 샌드박스 개발 → 네이버 검수 → 운영 키'],
-    ['토스페이먼츠 상점 계약', '사장님', '토스페이먼츠', '카드·간편결제. 데이터노우즈 상점은 쓸 수 없습니다'],
+    ['토스페이먼츠 상점 계약', '사장님', '토스페이먼츠', '카드·간편결제. 제작사 상점은 쓸 수 없고 우예담 이름으로 계약합니다'],
     ['네이버 로그인(먼저): 앱 등록 → 사업자 확인 → 검수 요청', '사장님 아이디 · 우리는 멤버로 설정', '네이버 개발자센터', '휴대폰 번호를 받으려면 사업자 확인. 검수 2~3영업일. 네이버페이 배송지 API 권한도 함께 체크'],
     ['카카오 로그인: 앱 만들기 → 비즈 앱 전환 → 본인인증·추가 기능 신청 자격 확인 → 비즈니스 정보 심사 → 동의항목 심사', '사장님 카카오계정(앱 주인) · 우리는 에디터', '카카오 디벨로퍼스', '이름·휴대폰 번호·배송지를 받으려면 심사 통과가 필요. 동의항목 심사 3~5영업일. 사업자등록증 사본은 주민번호·개인 주소를 가려서 냄'],
     ['택배 계약 정보(택배사·계약 코드)', '사장님', '—', '송장 입력·배송 조회'],
@@ -292,7 +296,7 @@
   function stats() {
     var s = load(); var v = s.views || {}, c = s.clicks || {};
     var vmax = Math.max.apply(null, [1].concat(Object.keys(v).map(function (k) { return v[k]; })));
-    var LAB = { 'premium': '프리미엄 세트', 'aged-21': 'AGED 21일 숙성 세트', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
+    var LAB = { 'premium': '프리미엄 라인', 'aged-21': '이코노미 라인', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
     V.innerHTML = '<h2>방문·주문 버튼</h2><p class="small">이 브라우저에서 센 횟수입니다(데모). 운영판은 방문 기록 서버가 세고, 스마트스토어 쪽 통계에서는 링크에 붙인 표시(utm_source=wooyedam-site)로 이 홈페이지에서 넘어간 주문을 따로 볼 수 있습니다.</p>' +
       '<h3>‘스마트스토어에서 구매하기’ 누른 횟수</h3><table><thead><tr><th>어디서</th><th class="num">누름</th></tr></thead><tbody>' + Object.keys(LAB).map(function (k) { return '<tr><td>' + LAB[k] + '</td><td class="num">' + (c[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h3>쪽별 방문</h3><table><thead><tr><th>쪽</th><th class="num">방문</th><th style="width:40%"></th></tr></thead><tbody>' +

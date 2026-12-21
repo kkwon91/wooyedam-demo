@@ -33,21 +33,26 @@
   function setOf(id) { return D.sets.filter(function (x) { return x.id === id; })[0]; }
   function optOf(oid) { var r = null; D.sets.forEach(function (s) { s.options.forEach(function (o) { if (o.id === oid) r = { set: s, opt: o }; }); }); return r; }
   function packOf(id) { return D.packs.filter(function (x) { return x.id === id; })[0]; }
-  function packExtra(id) { var p = packOf(id); if (!p) return null; var v = (load().packPrices || {})[id]; return v != null && v !== '' ? Number(v) : p.extra; }
+  // 선물 포장 값(고객 수정본 R-WYD-C-002): 보자기 포장은 1,600g 이상 세트에 포함(0원), 그보다 작은 세트는 추가 금액. 관리자 포장 값이 먼저.
+  function wtOf(oid) { var o = optOf(oid); return o ? Number(String(o.opt.weight).replace(/[^0-9]/g, '')) : 0; }
+  function packExtra(id, oid) { var p = packOf(id); if (!p) return null; if (p.fixed) return 0; var v = (load().packPrices || {})[id]; return v != null && v !== '' ? Number(v) : p.extra; }
+  // 그 중량에서 고를 수 있는 포장: 선물 포장 세트가 아니면 기본만. 1,600g 미만은 기본·고급지함·고급 보자기, 1,600g 이상은 보자기 포장·노리개(기본 포함)만
+  function packsFor(oid) { if (D.selpack.indexOf(oid) < 0) return D.packs.filter(function (p) { return p.id === 'basic'; }); var w = wtOf(oid); return D.packs.filter(function (p) { return (!p.from || w >= p.from) && (!p.below || w < p.below); }); }
+  function packOk(pid, oid) { return packsFor(oid).some(function (p) { return p.id === pid; }) && packExtra(pid, oid) != null; }
   function price(oid) { var p = (load().prices || {})[oid]; if (p) return Number(p); var o = optOf(oid); return o && o.opt.price ? o.opt.price : null; }
   function soldout(oid) { return !!(load().soldout || {})[oid]; }
   function canBuy(oid) { return !!price(oid) && !soldout(oid); }
-  function lineName(x) { var o = optOf(x.opt); return o ? o.set.name + ' ' + o.opt.weight + ' ' + o.opt.pack : x.opt; }
+  function lineName(x) { var o = optOf(x.opt); return o ? o.set.name + ' ' + (o.opt.label || o.opt.weight + ' ' + o.opt.pack) : x.opt; }
   function lineFull(x) { return lineName(x) + ' · ' + ((packOf(x.pack) || {}).name || ''); }
-  function unit(x) { return price(x.opt) + (packExtra(x.pack) || 0); }
+  function unit(x) { return price(x.opt) + (packExtra(x.pack, x.opt) || 0); }
   function member(s) { return s.me ? (s.members || []).filter(function (m) { return m.id === s.me; })[0] : null; }
   function sumHtml(lines) {
     var t = 0, packAdd = 0;
-    lines.forEach(function (x) { t += price(x.opt) * x.qty; packAdd += (packExtra(x.pack) || 0) * x.qty; });
+    lines.forEach(function (x) { t += price(x.opt) * x.qty; packAdd += (packExtra(x.pack, x.opt) || 0) * x.qty; });
     return '<table class="spec sum-tbl"><tbody>' +
       '<tr><th scope="row">세트 금액</th><td class="num">' + won(t) + '</td></tr>' +
       (packAdd ? '<tr><th scope="row">선물 포장 추가</th><td class="num">' + won(packAdd) + '</td></tr>' : '') +
-      '<tr><th scope="row">배송비</th><td class="num">' + esc(D.fee) + ' <span class="small">(제주·도서산간 추가 ' + chip + ')</span></td></tr>' +
+      '<tr><th scope="row">배송비</th><td class="num">' + esc(D.fee) + ' <span class="small">(' + esc(D.remote) + ')</span></td></tr>' +
       '<tr class="sum-total"><th scope="row">결제 금액</th><td class="num"><b>' + won(t + packAdd) + '</b></td></tr>' +
       '</tbody></table>';
   }
@@ -106,23 +111,23 @@
     var want = new URLSearchParams(location.search).get('add'); aSet.value = want && setOf(want) ? want : firstSet.id;
     var fillOpt = function () {
       var s = setOf(aSet.value);
-      aOpt.innerHTML = s.options.map(function (o) { var p = price(o.id), so = soldout(o.id); return '<option value="' + o.id + '"' + (!p || so ? ' disabled' : '') + '>' + esc(o.weight + ' · ' + o.pack) + ' — ' + (so ? '품절' : p ? Number(p).toLocaleString('ko-KR') + '원' : '가격 준비 중') + '</option>'; }).join('');
+      aOpt.innerHTML = s.options.map(function (o) { var p = price(o.id), so = soldout(o.id); return '<option value="' + o.id + '"' + (!p || so ? ' disabled' : '') + '>' + esc(o.label || o.weight + ' · ' + o.pack) + ' — ' + (so ? '품절' : p ? Number(p).toLocaleString('ko-KR') + '원' : '가격 준비 중') + '</option>'; }).join('');
       var first = s.options.filter(function (o) { return canBuy(o.id); })[0]; if (first) aOpt.value = first.id;
       fillPack();
       var n = s.options.filter(function (o) { return price(o.id); }).length;
       document.getElementById('priceNote').innerHTML = n ? '가격은 ' + esc(D.priceDate) + ' 기준입니다.' : '이 세트는 판매가를 준비하고 있습니다 ' + chip + '.';
     };
     var fillPack = function () {
-      var sel = D.selpack.indexOf(aOpt.value) >= 0;
-      aPack.innerHTML = D.packs.filter(function (p) { return sel || p.id === 'basic'; }).map(function (p) { var ex = packExtra(p.id); return '<option value="' + p.id + '"' + (ex == null ? ' disabled' : '') + '>' + esc(p.name) + (ex === 0 ? ' (기본 제공)' : ex == null ? ' (추가 금액 준비 중)' : ' (+' + ex.toLocaleString('ko-KR') + '원)') + '</option>'; }).join('');
-      aPack.value = 'basic';
+      var list = packsFor(aOpt.value);
+      aPack.innerHTML = list.map(function (p) { var ex = packExtra(p.id, aOpt.value); return '<option value="' + p.id + '"' + (ex == null ? ' disabled' : '') + '>' + esc(p.name) + (p.fixed ? '' : ex === 0 ? (p.id === 'basic' ? ' (추가 금액 없음)' : ' (값에 포함)') : ex == null ? ' (추가 금액 준비 중)' : ' (+' + ex.toLocaleString('ko-KR') + '원)') + '</option>'; }).join('');
+      aPack.value = list[0].id;
     };
     aSet.onchange = fillOpt; aOpt.onchange = fillPack; fillOpt();
     document.getElementById('addForm').addEventListener('submit', function (e) {
       e.preventDefault(); var box = document.getElementById('addMsg');
       var q = Math.max(1, Math.min(99, parseInt(document.getElementById('aQty').value, 10) || 1));
       if (!aOpt.value || !canBuy(aOpt.value)) { msg(box, 'form-err', '담을 수 있는 중량을 골라 주세요.'); aOpt.focus(); return; }
-      if (packExtra(aPack.value) == null) { msg(box, 'form-err', '고를 수 있는 선물 포장을 골라 주세요.'); aPack.focus(); return; }
+      if (!packOk(aPack.value, aOpt.value)) { msg(box, 'form-err', '고를 수 있는 선물 포장을 골라 주세요.'); aPack.focus(); return; }
       var s = load(); s.cart = s.cart || [];
       var same = s.cart.filter(function (x) { return x.opt === aOpt.value && x.pack === aPack.value; })[0];
       if (same) same.qty = Math.min(99, same.qty + q); else s.cart.push({ id: 'c' + Date.now(), opt: aOpt.value, pack: aPack.value, qty: q });
@@ -314,7 +319,7 @@
     each(box.querySelectorAll('[data-again]'), function (b) { b.onclick = function () {
       var s = load(); var o = (s.orders || []).filter(function (x) { return x.no === b.getAttribute('data-again'); })[0]; if (!o) return;
       s.cart = s.cart || []; var skipped = 0;
-      o.items.forEach(function (i) { if (!canBuy(i.opt) || packExtra(i.pack) == null) { skipped++; return; } var same = s.cart.filter(function (x) { return x.opt === i.opt && x.pack === i.pack; })[0]; if (same) same.qty = Math.min(99, same.qty + i.qty); else s.cart.push({ id: 'c' + Date.now() + Math.random().toString(36).slice(2, 5), opt: i.opt, pack: i.pack, qty: i.qty }); });
+      o.items.forEach(function (i) { if (!canBuy(i.opt) || !packOk(i.pack, i.opt)) { skipped++; return; } var same = s.cart.filter(function (x) { return x.opt === i.opt && x.pack === i.pack; })[0]; if (same) same.qty = Math.min(99, same.qty + i.qty); else s.cart.push({ id: 'c' + Date.now() + Math.random().toString(36).slice(2, 5), opt: i.opt, pack: i.pack, qty: i.qty }); });
       save(s); paintHead();
       if (skipped) alert('지금 팔지 않는 세트 ' + skipped + '가지는 담지 않았습니다.');
       location.href = R('shop/cart/');

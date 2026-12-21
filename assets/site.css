@@ -340,7 +340,7 @@ table { border-collapse: collapse; width: 100%; }
 }
 
 @media (min-width: 720px) { .spec-wide th { width: 12.5em; } }
-/* 홍서진 기준: 스토어 상세 그림의 대표 카피를 제목 바로 아래 한 줄로(그림 속 글자 → 글자) */
+/* 스토어 상세 그림의 대표 카피를 제목 바로 아래 한 줄로(그림 속 글자 → 글자) */
 .say { font-size: 17px; font-weight: 600; color: var(--ink2); line-height: 1.5; margin: -2px 0 12px; }
 h2.mt { margin-top: 36px; }
 .points { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); counter-reset: pt; }
@@ -431,3 +431,35 @@ fieldset.ship legend { font-weight: 700; padding: 0 6px; }
 
 /* 넓은 화면에서만 줄을 나누는 자리(문장 중간 쉼표 뒤) */
 @media (max-width: 719px) { br.pc { display: none; } }
+
+/* 고객 수정본 R-WYD-C-002: 첫 화면 가격 두 줄·배송 표시, 포장 값, 판매처 표, 접어 둔 질문 */
+.hero-price { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid #5a7396; display: grid; gap: 4px; font-size: 16px; color: #dfe6f0; }
+.hero-price b { font-size: 18px; }
+.hero-tags { margin: 10px 0 4px; font-size: 15px; }
+.pk-price { display: block; font-weight: 700; color: var(--jok); margin: 2px 0; }
+.wt-tbl td.num { text-align: left; }
+@media (max-width: 719px) { .opt-tbl td.num { text-align: left; } }
+@media (min-width: 720px) { .wt-tbl td.num { text-align: right; } }
+.sell-tbl td.go a { font-weight: 700; overflow-wrap: anywhere; }
+@media (max-width: 719px) {
+  .sell-tbl thead { display: none; }
+  .sell-tbl tbody tr { display: block; border-top: 1px solid var(--line); padding: 10px 0 8px; }
+  .sell-tbl tbody tr:first-child { border-top: 2px solid var(--ink); }
+  .sell-tbl th, .sell-tbl td { display: block; border: 0; padding: 2px 0; }
+  .sell-tbl th { font-size: 16px; }
+  .sell-tbl td.go { padding-top: 6px; }
+  .sell-tbl td.go a { display: inline-flex; align-items: center; min-height: 40px; }
+}
+@media (min-width: 720px) { .sell-tbl tbody th { width: 16em; } .sell-tbl td.go { width: 15em; } }
+.qa-fold .qa-item { padding: 0; }
+.qa-fold summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 52px; padding: 10px 0; font-size: 17px; font-weight: 700; line-height: 1.45; }
+.qa-fold summary::-webkit-details-marker { display: none; }
+.qa-fold summary::after { content: '+'; flex: none; font-size: 22px; font-weight: 400; color: var(--jok); }
+.qa-fold details[open] summary::after { content: '\2212'; }
+.qa-fold summary:hover { color: var(--jok); }
+.qa-fold .qa-a { padding: 0 0 12px; }
+/* 홈 컬렉션 가격 기준: 두 카드 아래 가운데(검수 8차 R7) */
+.basis-all { margin-top: 14px; }
+@media (min-width: 720px) { .basis-all { text-align: center; } }
+/* 320~374 폭: 바닥글 사업자 칸을 위아래로(번호·메일·호수를 한 덩어리로 두고도 칸 밖으로 나가지 않게, 검수 8차 M9) */
+@media (max-width: 374px) { .foot .biz { grid-template-columns: minmax(0, 1fr); gap: 0; } .foot .biz dd { margin-bottom: 8px; } }

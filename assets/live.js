@@ -45,49 +45,57 @@
     a.addEventListener('click', function () { if (EDIT) return; var s = load(); s.clicks = s.clicks || {}; s.clicks[k] = (s.clicks[k] || 0) + 1; save(s); });
   });
 
-  // 가격(중량별, 관리자가 스마트스토어 판매가를 넣었을 때만)·품절
+  // 가격·품절: 기본가는 빌드 원장(assets/sets.js, 고객 수정본 2026-12-22 정상가), 관리자가 넣은 판매가가 있으면 그 값이 먼저.
+  // 화면 표·카드 범위·상품 쪽 가격 칸·구조화 데이터(Offer)를 같은 값으로 바꾼다.
   var prices = st.prices || {}, so = st.soldout || {}, checked = st.priceChecked || {};
-  var D = window.WYD_SETS || null;
+  var D = window.WYD_SETS || {};
+  var baseOf = function (id) { var r = null; Object.keys(D).forEach(function (k) { if (D[k].base && D[k].base[id] != null) r = D[k].base[id]; }); return r; };
+  var eff = function (id) { return prices[id] ? Number(prices[id]) : baseOf(id); };
+  var pbOf = function (n) { return n == null ? '' : n < 100000 ? 'p1' : n < 200000 ? 'p2' : n < 300000 ? 'p3' : 'p4'; };
   document.querySelectorAll('[data-optprice]').forEach(function (td) {
     var id = td.getAttribute('data-optprice');
-    if (prices[id]) { td.textContent = won(prices[id]); var tr = td.closest('tr'); if (tr) tr.setAttribute('data-pb', prices[id] < 100000 ? 'p1' : prices[id] < 200000 ? 'p2' : prices[id] < 300000 ? 'p3' : 'p4'); }
+    if (prices[id]) { td.textContent = won(prices[id]); var tr = td.closest('tr'); if (tr && tr.hasAttribute('data-pb')) tr.setAttribute('data-pb', pbOf(Number(prices[id]))); }
   });
   document.querySelectorAll('tr[data-opt]').forEach(function (tr) {
     var id = tr.getAttribute('data-opt'); if (!so[id]) return;
     tr.classList.add('is-so'); var t = document.createElement('span'); t.className = 'opt-so'; t.textContent = '품절';
     (tr.querySelector('th') || tr.querySelector('td[data-label="중량"]') || tr.firstElementChild).appendChild(t);
   });
-  var optIdsOf = {};
-  document.querySelectorAll('[data-set]').forEach(function (el) { optIdsOf[el.getAttribute('data-set')] = true; });
-  var SETS = { 'premium': ['p400', 'p800', 'p800s', 'p1000', 'p1200', 'p1600'], 'aged-21': ['a600', 'a800', 'a1000', 'a1600'] };
-  var WT = { p400: '400g 소분', p800: '800g 모듬', p800s: '800g 소분', p1000: '1,000g', p1200: '1,200g', p1600: '1,600g', a600: '600g', a800: '800g', a1000: '1,000g', a1600: '1,600g' };
-  Object.keys(SETS).forEach(function (sid) {
-    var ids = SETS[sid], ps = ids.filter(function (i) { return prices[i]; }).map(function (i) { return prices[i]; });
+  Object.keys(D).forEach(function (sid) {
+    var set = D[sid], ids = set.ids || [], sets = set.sets || ids;
+    var changed = ids.some(function (i) { return prices[i] || so[i]; });
     var soN = ids.filter(function (i) { return so[i]; }).length;
-    document.querySelectorAll('[data-from="' + sid + '"]').forEach(function (dd) {
-      if (ps.length === ids.length) dd.textContent = won(Math.min.apply(null, ps)) + '부터'; // 모든 중량 값이 있을 때만 '부터'
-      if (soN) { var t = document.createElement('span'); t.className = 'soldout-tag'; t.textContent = soN === ids.length ? '품절' : '일부 중량 품절'; dd.appendChild(t); }
+    var ps = sets.map(eff).filter(function (n) { return n != null; });
+    var packs = ids.filter(function (i) { return sets.indexOf(i) < 0; });
+    var range = ps.length ? won(Math.min.apply(null, ps)) + '~' + won(Math.max.apply(null, ps)) : '';
+    var rangeAll = packs.length ? '세트 ' + range + ' · 200g 팩 ' + packs.map(function (i) { return won(eff(i)); }).join('·') : range;
+    document.querySelectorAll('[data-from="' + sid + '"]').forEach(function (el) {
+      if (changed && range) el.textContent = rangeAll;
+      if (soN) { var t = document.createElement('span'); t.className = 'soldout-tag'; t.textContent = soN === ids.length ? '품절' : '일부 중량 품절'; el.appendChild(t); }
     });
+    document.querySelectorAll('[data-from-hero="' + sid + '"]').forEach(function (el) { if (changed && ps.length) el.textContent = won(Math.min.apply(null, ps)) + '부터'; });
     var pb = document.querySelector('[data-price="' + sid + '"]');
-    if (pb && (ps.length || soN)) {
+    if (pb && changed) {
       pb.innerHTML = '';
-      var b = document.createElement('b'); b.textContent = ps.length === ids.length ? won(Math.min.apply(null, ps)) + '부터' : '중량별 가격'; pb.appendChild(b);
-      var sp = document.createElement('span'); sp.textContent = ids.map(function (i) { return WT[i] + ' ' + (prices[i] ? won(prices[i]) : '확인 필요') + (so[i] ? '(품절)' : ''); }).join(' · ') + (checked[sid] ? ' — 스마트스토어 판매가, ' + checked[sid] + ' 확인' : ''); pb.appendChild(sp);
+      var b = document.createElement('b'); b.textContent = ps.length ? won(Math.min.apply(null, ps)) + '부터' : '중량별 가격'; pb.appendChild(b);
+      var sp = document.createElement('span'); sp.textContent = ids.map(function (i) { return (set.wt[i] || i) + ' ' + (eff(i) != null ? won(eff(i)) : '확인 필요') + (so[i] ? '(품절)' : ''); }).join(' · ') + (checked[sid] ? ' — 스마트스토어 판매가, ' + checked[sid] + ' 확인' : ''); pb.appendChild(sp);
     }
-    // 구조화 데이터: 가격이 있는 중량만 Offer(가격 없는 Offer 는 무효라 품절만 켠 중량은 내보내지 않음), 품절 켠 중량만 OutOfStock. 재고 있음(InStock)은 적지 않는다.
+    // 구조화 데이터: 값이 있는 중량마다 Offer, 품절 켠 중량만 OutOfStock. 재고 있음(InStock)은 적지 않는다.
+    if (!changed && !links[sid] && ed[sid + '.line'] == null) return;
     document.querySelectorAll('script[type="application/ld+json"]').forEach(function (sc) {
       try {
-        var o = JSON.parse(sc.textContent); var g = o['@graph'] || [o]; var changed = false;
+        var o = JSON.parse(sc.textContent); var g = o['@graph'] || [o]; var touched = false;
         g.forEach(function (x) {
           if (x['@type'] !== 'Product' || x['@id'].indexOf('/gift-sets/' + sid + '/') < 0) return;
-          var offers = ids.filter(function (i) { return prices[i]; }).map(function (i) {
-            var of = { '@type': 'Offer', name: x.name + ' ' + WT[i], priceCurrency: 'KRW', url: links[sid] || (x.offers && x.offers[0] && x.offers[0].url) || 'https://smartstore.naver.com/wooyedamplus' };
-            of.price = prices[i]; if (so[i]) of.availability = 'https://schema.org/OutOfStock'; return of;
+          var seller = x.offers && x.offers[0] && x.offers[0].seller;
+          var offers = ids.filter(function (i) { return eff(i) != null; }).map(function (i) {
+            var of = { '@type': 'Offer', name: x.name + ' ' + (set.wt[i] || i), price: eff(i), priceCurrency: 'KRW', url: set.urls && set.urls[i] && set.urls[i] !== set.url ? set.urls[i] : links[sid] || set.url }; // 이코노미 세트는 이 사이트 상품 쪽, 팩·프리미엄은 스토어(검수 8차 M3)
+            if (seller) of.seller = seller; if (so[i]) of.availability = 'https://schema.org/OutOfStock'; return of;
           });
-          if (offers.length) { x.offers = offers; changed = true; }
-          if (ed[sid + '.line'] != null) { x.description = ed[sid + '.line']; changed = true; }
+          if (offers.length) { x.offers = offers; touched = true; }
+          if (ed[sid + '.line'] != null) { x.description = ed[sid + '.line']; touched = true; }
         });
-        if (changed) sc.textContent = JSON.stringify(o);
+        if (touched) sc.textContent = JSON.stringify(o);
       } catch (e) {}
     });
   });
@@ -95,8 +103,6 @@
   // 목록 거르기
   var groups = document.querySelectorAll('.filter[data-group]');
   if (groups.length) {
-    var anyPrice = Object.keys(prices).length > 0;
-    var pg = document.querySelector('.filter[data-group="price"]'); if (pg && anyPrice) pg.hidden = false;
     var cur = { line: 'all', wt: 'all', price: 'all' };
     var apply = function () {
       var shown = 0;
