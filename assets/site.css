@@ -153,6 +153,14 @@ h3 { font-size: 18.5px; }
 .vid-ph video { display: block; width: 100%; max-width: 300px; height: auto; border-radius: var(--r); background: #111; }
 .ph-tall img { width: 100%; max-width: 380px; }
 .story-mini { display: grid; gap: 14px; align-content: start; }
+/* 근거 사진 두 장(상패·HACCP 인증서): 같은 폭 두 칸, 누르면 큰 그림 */
+.proof { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; margin-top: 18px; }
+.proof-ph { margin: 0; }
+.proof-ph a { display: block; }
+.proof-ph img { display: block; width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+.proof-ph figcaption { font-size: 13.5px; line-height: 1.5; color: var(--ink2); margin-top: 6px; }
+.proof-tip { font-size: 13.5px; color: var(--ink2); margin: 8px 0 0; }
+@media (max-width: 560px) { .proof { grid-template-columns: 1fr; gap: 18px; } }
 .ph { margin: 0; }
 .ph img { border-radius: var(--r); }
 .ph-row { display: grid; gap: 12px; }
