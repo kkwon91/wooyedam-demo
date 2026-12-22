@@ -4,7 +4,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>우예담 관리자</title>
 <link rel="icon" href="../assets/img/logo-stamp.png" type="image/png">
-<meta name="description" content="우예담 홈페이지 관리자: 상품 한눈에 표, 가격·품절, 스마트스토어 링크, 명절 배송 공지, 문구 수정, 문의함, 주문·회원(2·3단계 미리보기), 결제·로그인 준비, 손님 질문 초안 승인, 변경 기록">
+<meta name="description" content="우예담 홈페이지 관리자: 모니터(방문·상담·구매 단추·AI 답·검색), 상품 한눈에 표, 가격·품절, 스마트스토어 링크, 명절 배송 공지, 문구 수정, 문의함, 주문·회원(2·3단계 미리보기), 결제·로그인 준비, 손님 질문 초안 승인, 변경 기록">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="admin.css">
 </head><body>
@@ -23,6 +23,7 @@
     <p class="side-brand">우예담<br><span>관리자 · 데모</span></p>
     <nav id="menu" aria-label="관리자 메뉴">
       <a href="#home" data-v="home">지금 하실 일</a>
+      <a href="#monitor" data-v="monitor">모니터</a>
       <a href="#products" data-v="products">상품·가격·품절</a>
       <a href="#notice" data-v="notice">명절 배송 공지</a>
       <a href="#edit" data-v="edit">문구 수정</a>
@@ -40,5 +41,6 @@
 </div>
 <div id="dlg" class="dlg" hidden><div class="dlg-box" role="dialog" aria-modal="true" aria-labelledby="dlgMsg"><p id="dlgMsg"></p><div class="dlg-act"><button type="button" class="ghost" id="dlgNo">취소</button><button type="button" id="dlgYes">확인</button></div></div></div>
 <script src="data.js"></script>
+<script src="monitor.js"></script>
 <script src="admin.js"></script>
 </body></html>

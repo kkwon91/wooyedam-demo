@@ -24,7 +24,6 @@
   // ---- 로그인(데모) ----
   var app = document.getElementById('app'), login = document.getElementById('login');
   function enter() { login.remove ? login.remove() : (login.hidden = true); app.hidden = false; route(); }
-  if (sessionStorage.getItem('wyd.login') === '1' || Number(localStorage.getItem('wyd.login.until') || 0) > Date.now()) enter();
   document.getElementById('loginForm').addEventListener('submit', function (e) {
     e.preventDefault(); var f = e.target;
     if (f.id.value === 'wooyedam' && f.pw.value === 'demo1234') { sessionStorage.setItem('wyd.login', '1'); localStorage.setItem('wyd.login.until', String(Date.now() + 8 * 3600e3)); enter(); } else document.getElementById('loginErr').hidden = false;
@@ -33,7 +32,7 @@
   window.addEventListener('hashchange', function () { if (!app.hidden) route(); });
 
   var V = document.getElementById('view');
-  var VIEWS = { home: home, products: products, notice: notice, edit: editMode, inbox: inbox, orders: orders, members: members, ready: ready, drafts: drafts, stats: stats, log: logView };
+  var VIEWS = { home: home, monitor: function () { window.WYD_MONITOR(V); }, products: products, notice: notice, edit: editMode, inbox: inbox, orders: orders, members: members, ready: ready, drafts: drafts, stats: stats, log: logView };
   function route() {
     var h = (location.hash || '#home').slice(1).split('/');
     document.querySelectorAll('#menu a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === h[0]); });
@@ -311,4 +310,7 @@
       '<p style="margin-top:20px"><button type="button" class="ghost" id="reset">데모 처음 상태로</button></p>';
     document.getElementById('reset').onclick = function () { ask('공지·문구·가격·품절·문의·기록을 모두 지우고 처음 상태로 돌릴까요?').then(function (y) { if (y) { localStorage.removeItem(KEY); logView(); } }); };
   }
+
+  // 이미 로그인한 채 새로 열었을 때: 메뉴 목록(VIEWS)이 다 만들어진 뒤에 들어간다
+  if (sessionStorage.getItem('wyd.login') === '1' || Number(localStorage.getItem('wyd.login.until') || 0) > Date.now()) enter();
 })();
