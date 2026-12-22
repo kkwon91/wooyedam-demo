@@ -177,6 +177,11 @@ table { border-collapse: collapse; width: 100%; }
 .spec th, .spec td { text-align: left; vertical-align: top; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 15.5px; }
 .spec th { width: 7.2em; color: var(--ink2); font-weight: 600; padding-right: 12px; }
 .spec tr:first-child th, .spec tr:first-child td { border-top: 2px solid var(--ink); }
+/* 표 칸의 점 목록: 줄이 바뀌면 맨 앞 점은 칸 왼쪽 밖이라 보이지 않는다 */
+.dl { display: block; clip-path: inset(-6px -6px -6px 0); }
+.dl-in { display: block; margin-left: -.85em; }
+.di { display: inline-block; position: relative; max-width: 100%; padding-left: .85em; vertical-align: top; }
+.dt { position: absolute; left: 0; top: 0; width: .85em; text-align: center; }
 .grid-tbl th, .grid-tbl td { text-align: left; vertical-align: top; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); font-size: 15px; overflow-wrap: normal; }
 .grid-tbl thead th { border-bottom: 2px solid var(--ink); font-size: 14px; color: var(--ink2); font-weight: 700; white-space: nowrap; }
 .grid-tbl td.num, .grid-tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
