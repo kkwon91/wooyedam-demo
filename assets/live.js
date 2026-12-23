@@ -20,6 +20,12 @@
   var mb = document.querySelector('.menu-btn'), gn = document.getElementById('gnav');
   if (mb && gn) mb.addEventListener('click', function () { var o = gn.classList.toggle('is-open'); mb.setAttribute('aria-expanded', o ? 'true' : 'false'); });
 
+  // 움직이는 사진(소리 없음): 누르면 멈추고 다시 누르면 이어짐. '동작 줄이기'를 켠 기기에서는 멈춘 채로 둔다
+  document.querySelectorAll('video[data-loop]').forEach(function (v) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { v.removeAttribute('autoplay'); v.pause(); v.controls = true; return; }
+    v.addEventListener('click', function () { if (v.paused) v.play(); else v.pause(); });
+  });
+
   // 공지 띠 — 기간 안에만
   var n = st.notice, box = document.getElementById('notice');
   if (n && n.text && box && (!n.from || n.from <= today) && (!n.to || today <= n.to)) { box.textContent = n.text; box.hidden = false; }

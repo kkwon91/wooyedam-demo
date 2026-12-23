@@ -36,7 +36,7 @@
   // 선물 포장 값(고객 수정본 R-WYD-C-002): 보자기 포장은 1,600g 이상 세트에 포함(0원), 그보다 작은 세트는 추가 금액. 관리자 포장 값이 먼저.
   function wtOf(oid) { var o = optOf(oid); return o ? Number(String(o.opt.weight).replace(/[^0-9]/g, '')) : 0; }
   function packExtra(id, oid) { var p = packOf(id); if (!p) return null; if (p.fixed) return 0; var v = (load().packPrices || {})[id]; return v != null && v !== '' ? Number(v) : p.extra; }
-  // 그 중량에서 고를 수 있는 포장: 선물 포장 세트가 아니면 기본만. 1,600g 미만은 기본·고급지함·고급 보자기, 1,600g 이상은 보자기 포장·노리개(기본 포함)만
+  // 그 중량에서 고를 수 있는 포장: 선물 포장 세트가 아니면 기본만. 1,600g 미만은 기본·고급지함·보자기(지함·노리개 포함), 1,600g 이상은 지함·노리개·보자기 포장(기본 포함)만
   function packsFor(oid) { if (D.selpack.indexOf(oid) < 0) return D.packs.filter(function (p) { return p.id === 'basic'; }); var w = wtOf(oid); return D.packs.filter(function (p) { return (!p.from || w >= p.from) && (!p.below || w < p.below); }); }
   function packOk(pid, oid) { return packsFor(oid).some(function (p) { return p.id === pid; }) && packExtra(pid, oid) != null; }
   function price(oid) { var p = (load().prices || {})[oid]; if (p) return Number(p); var o = optOf(oid); return o && o.opt.price ? o.opt.price : null; }

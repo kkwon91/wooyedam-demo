@@ -188,7 +188,7 @@
       { no: 'WYD20270202-004', at: '2027-02-02 21:40', channel: 'naverpay', member: null, buyer: { name: '최○○(네이버페이)', phone: '', email: '' }, ships: [{ name: '최○○', phone: '010-****-9014', zip: '*****', addr: '서울 ○○구', addr2: '', date: '2027-02-04', memo: '', card: '', topper: '', items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], courier: '', invoice: '' }], items: [{ opt: 'p1600', pack: 'bojagi_big', qty: 1, name: '프리미엄 라인 1,600g 소분·모듬', price: 459000 }], amount: 459000, packOpen: false, status: '발주 확인', hist: [{ t: '2027-02-02 21:40', what: '네이버페이 결제 완료' }, { t: '2027-02-03 08:30', what: '발주 확인' }], example: true }]); save(s); }
     return load().orders;
   }
-  var PACKN = { basic: (D.packs || {}).basic || '기본 포장', premium: (D.packs || {}).jiham || '고급지함 포장', bojagi: (D.packs || {}).bojagi || '고급 보자기 포장', bojagi_big: ((D.packs || {}).bojagi_big || '보자기 포장·노리개') + '(기본 포함)' };
+  var PACKN = { basic: (D.packs || {}).basic || '기본 포장', premium: (D.packs || {}).jiham || '고급지함 포장', bojagi: (D.packs || {}).bojagi || '보자기 포장(지함·노리개 포함)', bojagi_big: ((D.packs || {}).bojagi_big || '지함·노리개·보자기 포장') + '(기본 포함)' };
   function orders(no) {
     var list = orderList();
     if (no) return orderOne(no);
