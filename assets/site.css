@@ -523,3 +523,12 @@ img[src*='logo-full'] { width: 220px; }
 /* 좁은 휴대폰(374px 아래): 키운 글자가 칸 밖으로 나가지 않게 표·칸 글자만 한 단계 줄인다 */
 @media (max-width: 374px) { td, .wt-tbl td, .spec th, .spec td, .set dd { font-size: 16px; } .facts-in { grid-template-columns: repeat(2, minmax(0, 1fr)); } .facts-in dd { font-size: 16px; } .facts-in > div:nth-child(2n) { padding-left: 10px; padding-right: 0; } .facts-in > div:nth-child(2n+1) { padding-right: 6px; } }
 @media (max-width: 340px) { td, .wt-tbl td { font-size: 14.5px; } .spec th, .spec td, .set dd { font-size: 15px; } .set dl { grid-template-columns: 4em 1fr; } .facts-in dd { font-size: 14.5px; } .spec td .di { white-space: normal; overflow-wrap: anywhere; } }
+/* 휴대폰 아래 고정 버튼(R-WYD-C-012) — 양식을 쓰는 동안에는 자판과 겹치지 않게 숨김 */
+.mbar { display: none; }
+@media (max-width: 719px) {
+  .mbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; background: #fff; border-top: 1px solid var(--line); padding: 8px 16px calc(8px + env(safe-area-inset-bottom)); }
+  .mbar a { padding: 0 8px; }
+  body:has(.mbar) .foot { padding-bottom: 112px; }
+  body:has(.mbar) .edit-msg { bottom: 80px; }
+  body:has(.form :focus) .mbar { display: none; }
+}
