@@ -532,3 +532,6 @@ img[src*='logo-full'] { width: 220px; }
   body:has(.mbar) .edit-msg { bottom: 80px; }
   body:has(.form :focus) .mbar { display: none; }
 }
+/* 첫 화면 두 줄 문구가 좁은 폭에서도 두 줄로 남게(R-WYD-C-013) */
+@media (max-width: 389px) { .hero h1 { font-size: 7.9vw; } }
+@media (min-width: 1024px) and (max-width: 1099px) { .hero h1 { font-size: 38px; } }
