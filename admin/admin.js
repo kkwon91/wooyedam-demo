@@ -295,7 +295,7 @@
   function stats() {
     var s = load(); var v = s.views || {}, c = s.clicks || {};
     var vmax = Math.max.apply(null, [1].concat(Object.keys(v).map(function (k) { return v[k]; })));
-    var LAB = { 'premium': '프리미엄 라인', 'aged-21-set': '이코노미 라인 세트(카카오 톡스토어)', 'aged-21': '이코노미 라인 200g 팩(우예담푸드)', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
+    var LAB = { 'premium': '프리미엄 라인', 'aged-21-set': '이코노미 라인 세트(카카오 톡스토어)', 'aged-21': '이코노미 라인 200g 팩(우예담푸드)', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', 'home-holiday': '홈 명절 선물 ‘구매하기’', 'home-tray': '홈 상견례·이바지 ‘구매하기’', 'home-2dan': '홈 답례품 ‘구매하기’', 'home-mom': '홈 부모님 생신 ‘구매하기’', 'home-thanks': '홈 감사 인사 ‘구매하기’', 'home-basket': '홈 기업·VIP ‘구매하기’', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
     V.innerHTML = '<h2>방문·주문 버튼</h2><p class="small">이 브라우저에서 센 횟수입니다(데모). 운영판은 방문 기록 서버가 세고, 스마트스토어 쪽 통계에서는 링크에 붙인 표시(utm_source=wooyedam-site)로 이 홈페이지에서 넘어간 주문을 따로 볼 수 있습니다.</p>' +
       '<h3>구매 단추(스마트스토어·톡스토어) 누른 횟수</h3><table><thead><tr><th>어디서</th><th class="num">누름</th></tr></thead><tbody>' + Object.keys(LAB).map(function (k) { return '<tr><td>' + LAB[k] + '</td><td class="num">' + (c[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h3>쪽별 방문</h3><table><thead><tr><th>쪽</th><th class="num">방문</th><th style="width:40%"></th></tr></thead><tbody>' +
