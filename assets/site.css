@@ -72,7 +72,7 @@ h3 { font-size: 18.5px; }
 
 /* 첫 화면: 화면 폭 전체 띠(보자기 남색). 휴대폰은 사진 위·글 아래(사진은 양옆 끝까지), PC 는 글 왼쪽·사진 오른쪽 끝까지 */
 .hb-ph { margin: 0; }
-.hb-ph img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #1b3459; }
+.hb-ph img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 68%; background: #1b3459; }
 .hb-in { padding-top: 26px; padding-bottom: 36px; }
 .hero h1 { font-size: 29px; font-weight: 800; line-height: 1.28; margin-bottom: 12px; }
 .hero-btns { align-items: center; gap: 10px 22px; }
@@ -84,7 +84,7 @@ h3 { font-size: 18.5px; }
   .hb { position: relative; min-height: clamp(560px, 40vw, 780px); display: flex; align-items: center; }
   .hb-ph { position: absolute; top: 0; right: 0; bottom: 0; width: 52%; }
   .hb-ph picture { display: block; height: 100%; }
-  .hb-ph img { height: 100%; aspect-ratio: auto; object-position: 50% 50%; }
+  .hb-ph img { height: 100%; aspect-ratio: auto; object-position: 50% 68%; }
   .hb-in { width: 100%; padding-top: 60px; padding-bottom: 64px; }
   .hb .hero-txt { max-width: calc(48vw - max(28px, (100vw - var(--wrap)) / 2 + 28px) - 44px); }
   .hero h1 { font-size: 40px; }
@@ -172,6 +172,11 @@ h3 { font-size: 18.5px; }
 .rate-tbl { width: 100%; }
 .rate-tbl th[scope="row"] { font-weight: 600; }
 .rate-tbl td b { font-size: 18px; }
+.press-h { margin: 40px 0 12px; }
+.press { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.press li { display: flex; flex-direction: column; gap: 2px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.press li > span { font-size: 14px; color: var(--ink2); }
+@media (min-width: 720px) { .press li { flex-direction: row; justify-content: space-between; align-items: baseline; gap: 24px; } .press li > span { flex: none; } }
 .rate-day { margin-top: 16px; }
 .after-tbl { margin-top: 16px; }
 .diagram { width: 100%; height: auto; display: block; }
