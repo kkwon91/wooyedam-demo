@@ -125,6 +125,7 @@ h3 { font-size: 18.5px; }
 .facts-in { display: grid; grid-template-columns: 1fr 1fr; margin: 0; }
 .facts-in > div { padding: 16px 12px 16px 0; border-bottom: 1px solid var(--line); }
 .facts-in > div:nth-child(2n) { padding-left: 14px; border-left: 1px solid var(--line); }
+.facts-in > div:nth-child(5) { grid-column: 1 / -1; border-bottom: 0; }
 .facts-in dt { font-size: 13.5px; color: var(--ink2); }
 .facts-in dd { margin: 2px 0 0; font-size: 17px; font-weight: 700; line-height: 1.4; }
 
@@ -168,6 +169,11 @@ h3 { font-size: 18.5px; }
 .ph-row img { width: 100%; aspect-ratio: 6 / 5; object-fit: cover; border-radius: var(--r); }
 .ph-row figcaption { font-size: 15px; }
 .two > * + * { margin-top: 40px; }
+.rate-tbl { width: 100%; }
+.rate-tbl th[scope="row"] { font-weight: 600; }
+.rate-tbl td b { font-size: 18px; }
+.rate-day { margin-top: 16px; }
+.after-tbl { margin-top: 16px; }
 .diagram { width: 100%; height: auto; display: block; }
 .svg-ph { background: #fff; border: 1px solid var(--line); border-radius: var(--r); padding: 12px; }
 
@@ -294,6 +300,7 @@ table { border-collapse: collapse; width: 100%; }
   .bnr { grid-template-columns: 6fr 5fr; }
   .bnr-ph img { height: 100%; aspect-ratio: auto; min-height: 340px; }
   .bnr-txt { padding: 44px 44px 48px; align-self: center; }
+  .facts-in > div:nth-child(5) { border-left: 0; border-top: 1px solid var(--line); padding-left: 0; }
   .facts-in > div:first-child { border-left: 0; padding-left: 0; }
   .sets { grid-template-columns: 1fr 1fr; gap: 36px; }
   .ph-row { grid-template-columns: repeat(3, 1fr); gap: 16px; }
@@ -476,3 +483,7 @@ fieldset.ship legend { font-weight: 700; padding: 0 6px; }
 @media (min-width: 720px) { .basis-all { text-align: center; } }
 /* 320~374 폭: 바닥글 사업자 칸을 위아래로(번호·메일·호수를 한 덩어리로 두고도 칸 밖으로 나가지 않게, 검수 8차 M9) */
 @media (max-width: 374px) { .foot .biz { grid-template-columns: minmax(0, 1fr); gap: 0; } .foot .biz dd { margin-bottom: 8px; } }
+@media (min-width: 1024px) {
+  .facts-in { grid-template-columns: repeat(5, auto); }
+  .facts-in > div:nth-child(5) { grid-column: auto; border-top: 0; border-left: 1px solid var(--line); padding: 20px 0 20px 16px; }
+}

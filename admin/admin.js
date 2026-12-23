@@ -43,7 +43,7 @@
   function inquiries() {
     var s = load(); if (!s.inbox) { s.inbox = [
       { id: 1, at: '2026-12-14 10:12', topic: '기업·VIP 견적', budget: '20만 원 안팎', company: '예시 회사 A', who: '김○○', contact: '010-****-1234', email: '', count: '30', date: '2027-02-03', set: '프리미엄', pack: '고급 선물 포장', topper: '한 해 고마웠습니다', memo: '서울 20곳, 경기 10곳', status: '새 문의', note: '', example: true },
-      { id: 2, at: '2026-12-12 16:40', topic: '기업·VIP 견적', company: '예시 회사 B', who: '이○○', contact: '010-****-5678', email: '', count: '8', date: '', set: '둘 다 보고 상의', pack: '', topper: '', memo: '예산 안에서 추천 부탁', status: '연락함', note: '톡톡으로 중량 안내함', example: true }]; save(s); }
+      { id: 2, at: '2026-12-12 16:40', topic: '기업·VIP 견적', company: '예시 회사 B', who: '이○○', contact: '010-****-5678', email: '', count: '20', date: '', set: '둘 다 보고 상의', pack: '', topper: '', memo: '예산 안에서 추천 부탁', status: '연락함', note: '톡톡으로 중량 안내함', example: true }]; save(s); }
     return load().inbox;
   }
   function home() {
