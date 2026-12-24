@@ -47,7 +47,8 @@
   // 주문 링크(상품별 스마트스토어 주소)
   var links = st.links || {};
   document.querySelectorAll('a[data-buy]').forEach(function (a) {
-    var k = a.getAttribute('data-buy'); if (links[k]) a.href = UTM(links[k], k);
+    var k = a.getAttribute('data-buy'), np = a.getAttribute('data-np'); // data-np = 중량별 상품 주소(관리자 상품 화면에서 고침)
+    var to = np ? links['np:' + np] : links[k]; if (to) a.href = UTM(to, k);
     a.addEventListener('click', function () { if (EDIT) return; var s = load(); s.clicks = s.clicks || {}; s.clicks[k] = (s.clicks[k] || 0) + 1; save(s); });
   });
 
@@ -70,6 +71,7 @@
   Object.keys(D).forEach(function (sid) {
     var set = D[sid], ids = set.ids || [], sets = set.sets || ids;
     var changed = ids.some(function (i) { return prices[i] || so[i]; });
+    var npUrl = function (i) { return set.np && set.np[i] ? links['np:' + set.np[i]] : ''; };
     var soN = ids.filter(function (i) { return so[i]; }).length;
     var ps = sets.map(eff).filter(function (n) { return n != null; });
     var packs = ids.filter(function (i) { return sets.indexOf(i) < 0; });
@@ -87,7 +89,7 @@
       var sp = document.createElement('span'); sp.textContent = ids.map(function (i) { return (set.wt[i] || i) + ' ' + (eff(i) != null ? won(eff(i)) : '확인 필요') + (so[i] ? '(품절)' : ''); }).join(' · ') + (checked[sid] ? ' — 스마트스토어 판매가, ' + checked[sid] + ' 확인' : ''); pb.appendChild(sp);
     }
     // 구조화 데이터: 값이 있는 중량마다 Offer, 품절 켠 중량만 OutOfStock. 재고 있음(InStock)은 적지 않는다.
-    if (!changed && !links[sid] && ed[sid + '.line'] == null) return;
+    if (!changed && !links[sid] && !ids.some(npUrl) && ed[sid + '.line'] == null) return;
     document.querySelectorAll('script[type="application/ld+json"]').forEach(function (sc) {
       try {
         var o = JSON.parse(sc.textContent); var g = o['@graph'] || [o]; var touched = false;
@@ -95,7 +97,7 @@
           if (x['@type'] !== 'Product' || x['@id'].indexOf('/gift-sets/' + sid + '/') < 0) return;
           var seller = x.offers && x.offers[0] && x.offers[0].seller;
           var offers = ids.filter(function (i) { return eff(i) != null; }).map(function (i) {
-            var of = { '@type': 'Offer', name: x.name + ' ' + (set.wt[i] || i), price: eff(i), priceCurrency: 'KRW', url: set.urls && set.urls[i] && set.urls[i] !== set.url ? set.urls[i] : links[sid] || set.url }; // 이코노미 세트는 이 사이트 상품 쪽, 팩·프리미엄은 스토어(검수 8차 M3)
+            var of = { '@type': 'Offer', name: x.name + ' ' + (set.wt[i] || i), price: eff(i), priceCurrency: 'KRW', url: npUrl(i) || (set.urls && set.urls[i] && set.urls[i] !== set.url ? set.urls[i] : links[sid] || set.url) }; // 이코노미 세트는 이 사이트 상품 쪽, 팩·프리미엄은 스토어(검수 8차 M3)
             if (seller) of.seller = seller; if (so[i]) of.availability = 'https://schema.org/OutOfStock'; return of;
           });
           if (offers.length) { x.offers = offers; touched = true; }

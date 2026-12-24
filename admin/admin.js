@@ -84,7 +84,9 @@
       '<label class="full">한 줄 소개(세트 카드·검색 설명에 같이 쓰임)<textarea name="line" maxlength="120">' + esc(eff(p.id + '.line', p.line)) + '</textarea></label>' +
       '<label>노출 순서<input name="order" type="number" min="1" max="9" value="' + esc(order[p.id] || p.order) + '"></label>' +
       '<label>스마트스토어 상품 주소<input name="url" type="url" value="' + esc(links[p.id] || p.store_url) + '" placeholder="https://smartstore.naver.com/wooyedam/products/..."></label>' +
-      '<p class="small full">구매 버튼이 이 주소로 갑니다(이코노미 라인은 200g 팩 버튼만 — 세트 버튼은 카카오 톡스토어 상품으로 고정). 스마트스토어 ‘우예담’(wooyedam)과 ‘우예담푸드’(wooyedamplus) 주소만 받습니다. 상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.</p>' +
+      '<p class="small full">구매 버튼이 이 주소로 갑니다(이코노미 라인은 200g 팩 버튼만 — 세트 버튼은 카카오 톡스토어 상품으로 고정). 스마트스토어 ‘우예담’(wooyedam)과 ‘우예담푸드’(wooyedamplus) 주소만 받습니다. ' + ((p.np || []).length ? '아래 네 중량은 중량별 주소로 가고, 나머지 중량은 이 주소로 갑니다.' : '상품별 주소를 받기 전에는 스토어 첫 화면으로 둡니다.') + '</p>' +
+      (p.np || []).map(function (n) { return '<label>' + esc(n.label) + ' 상품 주소<input name="np:' + n.k + '" type="url" value="' + esc(links['np:' + n.k] || n.url) + '"></label>'; }).join('') +
+      ((p.np || []).length ? '<p class="small full">중량별 주소는 홈의 ‘구매하기’와 선물세트 중량표의 ‘주문’에 쓰입니다.</p>' : '') +
       '</div></fieldset>' +
       '<fieldset><legend>중량별 구성·가격·품절</legend><p class="small">칸에는 지금 홈페이지에 나가는 값(고객 수정본 2026-12-22 정상가)이 들어 있습니다. 스마트스토어 값이 바뀌면 고치고 확인한 날을 적습니다. 다른 판매처에서 본 값은 지금 값과 같을 때만 아래 ‘참고 값’에 보이고, 홈페이지에는 나가지 않습니다.</p>' +
       '<table class="opts"><thead><tr><th>중량</th><th>구성</th><th class="num">판매가(원)</th><th>품절</th></tr></thead><tbody>' +
@@ -110,6 +112,7 @@
       var hits = []; texts.forEach(function (t) { hits = hits.concat(lint(t)); });
       var extra = [];
       var url = f.url.value.trim(); if (!STORE_RX.test(url)) extra.push('스마트스토어 주소가 아닙니다. https://smartstore.naver.com/wooyedam 또는 /wooyedamplus 로 시작하는 주소만 받습니다.');
+      (p.np || []).forEach(function (n) { if (!STORE_RX.test(f['np:' + n.k].value.trim())) extra.push(n.label + ' 상품 주소가 스마트스토어 주소가 아닙니다.'); });
       p.options.forEach(function (o) { var v = f['price:' + o.id].value; if (v && (!/^\d+$/.test(v) || Number(v) < 1000)) extra.push(o.weight + ' 판매가는 원 단위 숫자로 넣어 주세요.'); });
       var anyPrice = p.options.some(function (o) { var v = f['price:' + o.id].value; return String(v) !== String(effP(s0.prices || {}, o) == null ? '' : effP(s0.prices || {}, o)); });
       if (anyPrice && !f.checked.value) extra.push('가격을 바꿨으면 스마트스토어에서 확인한 날도 적어 주세요.');
@@ -126,6 +129,7 @@
         var sv = f['so:' + o.id].checked; if (!!s.soldout[o.id] !== sv) { if (sv) s.soldout[o.id] = true; else delete s.soldout[o.id]; changed.push([o.weight + ' ' + o.pack + ' 품절', sv ? '판매 중' : '품절', sv ? '품절' : '판매 중']); }
       });
       if ((s.links[p.id] || p.store_url) !== url) { changed.push(['스마트스토어 주소', s.links[p.id] || p.store_url, url]); s.links[p.id] = url; }
+      (p.np || []).forEach(function (n) { var k = 'np:' + n.k, b = s.links[k] || n.url, v = f[k].value.trim(); if (b !== v) { changed.push([n.label + ' 상품 주소', b, v]); s.links[k] = v; } });
       var ov = Number(f.order.value) || p.order; if ((s.order[p.id] || p.order) !== ov) { changed.push(['노출 순서', s.order[p.id] || p.order, ov]); s.order[p.id] = ov; }
       if (f.checked.value && s.priceChecked[p.id] !== f.checked.value) { s.priceChecked[p.id] = f.checked.value; changed.push(['가격 확인일', '', f.checked.value]); }
       save(s); changed.forEach(function (c) { log(p.short + ' · ' + c[0], c[1], c[2]); });
@@ -295,7 +299,7 @@
   function stats() {
     var s = load(); var v = s.views || {}, c = s.clicks || {};
     var vmax = Math.max.apply(null, [1].concat(Object.keys(v).map(function (k) { return v[k]; })));
-    var LAB = { 'premium': '프리미엄 라인', 'aged-21-set': '이코노미 라인 세트(카카오 톡스토어)', 'aged-21': '이코노미 라인 200g 팩(우예담푸드)', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', 'home-holiday': '홈 명절 선물 ‘구매하기’', 'home-tray': '홈 상견례·이바지 ‘구매하기’', 'home-mom': '홈 부모님 생신 ‘구매하기’', 'home-thanks': '홈 감사 인사 ‘구매하기’', 'home-basket': '홈 기업·VIP ‘구매하기’', mbar: '휴대폰 아래 ‘구매하기’', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
+    var LAB = { 'premium': '프리미엄 라인', 'premium-p800': '중량표 프리미엄 800g ‘주문’', 'premium-p1000': '중량표 프리미엄 1,000g ‘주문’', 'premium-p1200': '중량표 프리미엄 1,200g ‘주문’', 'premium-p1600': '중량표 프리미엄 1,600g ‘주문’', 'aged-21-set': '이코노미 라인 세트(카카오 톡스토어)', 'aged-21': '이코노미 라인 200g 팩(우예담푸드)', header: '맨 위 ‘스마트스토어’', 'home-hero': '첫 화면 주문 문장', 'home-holiday': '홈 명절 선물 ‘구매하기’', 'home-tray': '홈 상견례·이바지 ‘구매하기’', 'home-mom': '홈 부모님 생신 ‘구매하기’', 'home-thanks': '홈 감사 인사 ‘구매하기’', 'home-basket': '홈 기업·VIP ‘구매하기’', mbar: '휴대폰 아래 ‘구매하기’', footer: '바닥글', faq: '자주 묻는 질문 쪽', wtb: '공식 판매처 쪽' };
     V.innerHTML = '<h2>방문·주문 버튼</h2><p class="small">이 브라우저에서 센 횟수입니다(데모). 운영판은 방문 기록 서버가 세고, 스마트스토어 쪽 통계에서는 링크에 붙인 표시(utm_source=wooyedam-site)로 이 홈페이지에서 넘어간 주문을 따로 볼 수 있습니다.</p>' +
       '<h3>구매 단추(스마트스토어·톡스토어) 누른 횟수</h3><table><thead><tr><th>어디서</th><th class="num">누름</th></tr></thead><tbody>' + Object.keys(LAB).map(function (k) { return '<tr><td>' + LAB[k] + '</td><td class="num">' + (c[k] || 0) + '</td></tr>'; }).join('') + '</tbody></table>' +
       '<h3>쪽별 방문</h3><table><thead><tr><th>쪽</th><th class="num">방문</th><th style="width:40%"></th></tr></thead><tbody>' +
