@@ -108,6 +108,48 @@
     });
   });
 
+  // 나에게 맞는 한우 선물 찾기: 세 가지를 모두 고르면 예산 안의 세트를 인원에 가까운 순서로 두 개까지 보여 준다.
+  // 가격은 화면에 적힌 값(관리자가 바꾼 값 먼저), 품절인 포장은 뺀다. 사돈댁·상견례는 프리미엄, 가족 식사는 이코노미를 먼저 본다.
+  var fd = document.getElementById('finder');
+  if (fd) {
+    var LINE1 = { sadon: 'premium', family: 'aged-21' };
+    var nums = function (s) { return s.split('-').map(Number); };
+    var one = function (s) { return fd.querySelector(s); };
+    var fdShow = function () {
+      var pick = {}, text = [];
+      ['to', 'won', 'people'].forEach(function (k) { var i = one('input[name="fd-' + k + '"]:checked'); if (i) { pick[k] = i.value; text.push(i.nextElementSibling.textContent); } });
+      if (text.length < 3) return;
+      var w = nums(pick.won), pp = nums(pick.people), first = LINE1[pick.to] || '';
+      var list = [];
+      fd.querySelectorAll('.fd-card').forEach(function (c) {
+        var inBand = false, packs = 0;
+        c.querySelectorAll('[data-fopt]').forEach(function (li) {
+          var id = li.getAttribute('data-fopt'), n = eff(id), ok = n != null && !so[id] && n <= w[1];
+          li.hidden = !ok; if (ok) { packs++; if (n >= w[0]) inBand = true; }
+        });
+        c.hidden = true; if (!inBand) return;
+        var lo = Number(c.getAttribute('data-lo')), hi = Number(c.getAttribute('data-hi')), ln = c.getAttribute('data-line');
+        list.push({ c: c, g: Number(c.getAttribute('data-g')), lo: lo, hi: hi, packs: packs, d: Math.max(0, pp[1] - hi) * 2 + Math.max(0, lo - pp[0]), l: first ? (ln === first ? 0 : 1) : 0, p: ln === 'premium' ? 0 : 1 });
+      });
+      list.sort(function (a, b) { return (pick.to === 'sadon' ? a.l - b.l : 0) || a.d - b.d || a.l - b.l || a.p - b.p || a.g - b.g; });
+      var box = one('.fd-cards'), top = list.slice(0, 2), m = top[0];
+      top.forEach(function (x) { x.c.hidden = false; box.appendChild(x.c); });
+      one('.fd-head').textContent = text.join(' · ');
+      one('.fd-none').hidden = !!m;
+      fd.querySelectorAll('[data-short]').forEach(function (p) { p.hidden = !(m && m.hi < pp[1] && p.getAttribute('data-short') === pick.people); });
+      var over = !!m && m.lo > pp[1];
+      one('[data-over]').hidden = !over;
+      one('[data-how]').hidden = over || !top.some(function (x) { return x.packs > 1; });
+      fd.querySelectorAll('[data-tip]').forEach(function (p) { p.hidden = p.getAttribute('data-tip') !== pick.to; });
+      one('.fd-first').hidden = true; one('.fd-res').hidden = false;
+    };
+    fd.addEventListener('change', fdShow);
+    fdShow(); // 뒤로 가기로 돌아왔을 때 고른 값이 남아 있으면 그대로 보여 준다
+    // 이 구간이 화면에 보이는 동안에는 오른쪽 아래 단추를 숨긴다
+    var fab = document.querySelector('.fd-fab');
+    if (fab && 'IntersectionObserver' in window) new IntersectionObserver(function (es) { fab.classList.toggle('is-off', es[0].isIntersecting); }).observe(fd);
+  }
+
   // 목록 거르기
   var groups = document.querySelectorAll('.filter[data-group]');
   if (groups.length) {
